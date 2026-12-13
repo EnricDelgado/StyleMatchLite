@@ -106,20 +106,33 @@ Ciclo de cada bug: el test lo descubre en rojo, se diagnostica y se publica en e
 | BUG-02 | Media | Los resultados no se comprueban contra las licencias que eligió el usuario; Poly Pizza sin texto de licencia confía en el filtro de la consulta | `unit/test_licenses.py::test_results_respect_the_licences_the_user_picked` | **Cerrado** (ídem) |
 | BUG-03 | Media | La comprobación de zip-slip compara prefijos de cadena (`out` frente a `out-evil`) | `unit/test_animate_logic.py::test_zip_paths_into_a_sibling_folder_with_the_same_prefix_are_refused` | **Cerrado** (ídem) |
 | BUG-04 | Baja | `remaining` contaba modelos sin miniatura, así que «Score more» se ofrecía sin nada que puntuar | `integration/test_search_flow.py::test_remaining_only_counts_models_that_can_still_be_scored`, `::test_score_more_is_offered_exactly_as_many_times_as_it_can_work` | **Cerrado** (ídem) |
-| BUG-05 | Media | Un cuerpo POST con tipos erróneos (`"sources": 5`, lista en vez de objeto…) o un `Content-Length` no numérico cierra la conexión sin respuesta en vez de devolver 400 | `integration/test_http_api.py` (7 casos, marca `BUG-05`) | Abierto (xfail) |
-| BUG-06 | Media (seguridad) | El export CSV no neutraliza celdas que empiezan por `= + - @` (CSV injection con nombres de modelos de terceros) | `ui/test_demo_ui.py::test_csv_neutralises_formula_cells` | Abierto (xfail) |
+| BUG-05 | Media | Un cuerpo POST con tipos erróneos (`"sources": 5`, lista en vez de objeto…) o un `Content-Length` no numérico cierra la conexión sin respuesta en vez de devolver 400 | `integration/test_http_api.py`: `test_wrongly_typed_input_gets_a_400_not_a_dropped_connection`, `test_invalid_content_length_gets_a_400`, `test_a_body_that_is_not_utf8_gets_a_400`, `test_other_routes_answer_400_to_wrongly_typed_fields` | **Cerrado** (DEV 54a5a30; verificado en `r3_final_*`). Al cierre se añadieron casos para lo que DEV amplió: Content-Length negativo, `licenses`, `sources` o `images` que no son lista, `{"candidate": 5}` en `/api/animate` y cuerpo no UTF-8 |
+| BUG-06 | Media (seguridad) | El export CSV no neutraliza celdas que empiezan por `= + - @` (CSV injection con nombres de modelos de terceros) | `ui/test_demo_ui.py::test_csv_neutralises_formula_cells`, `::test_csv_leaves_ordinary_cells_alone` | **Cerrado** (DEV 54a5a30; verificado en `r3_final_*`). Al cierre se añadieron casos con prefijo tabulador y CR, y otro que comprueba que las celdas normales no cambian |
 
 ## 9. Resultados de la ronda 2
 
-| Ejecución (evidencia) | Pasan | Saltados | xfail (bugs abiertos) | Cobertura (líneas + ramas) |
-|---|---|---|---|---|
-| Por defecto: unit + integration + ui (`2026-12-13_1118_r2_final_por_defecto`) | 333 | 20 (blender y live) | 8 | 73,2 % |
-| Con `--blender` (`2026-12-13_1117_r2_final_con_blender`) | 349 | 4 (live) | 8 | **85,0 %** |
-| Live, una sola vez (`2026-12-13_1111_r2_4_live_fuentes_unica`) | 2 (Sketchfab, Poly Haven) | 1 (Poly Pizza sin clave) | – | – |
+| Ejecución (evidencia) | Pasan | Saltados | xfail | Fallos | Cobertura (líneas + ramas) |
+|---|---|---|---|---|---|
+| Final con `--blender` (`2026-12-13_1125_r3_final_con_blender`) | **374** | 4 (live) | 0 | 0 | **85,2 %** |
+| Final por defecto: unit + integration + ui (`2026-12-13_1127_r3_final_por_defecto`) | 358 | 20 (16 blender, 4 live) | 0 | 0 | 73,6 % |
+| Antes del cierre de BUG-05/06 (`2026-12-13_1117_r2_final_con_blender`) | 349 | 4 | 8 | 0 | 85,0 % |
+| Live, una sola vez (`2026-12-13_1111_r2_4_live_fuentes_unica`) | 2 (Sketchfab, Poly Haven) | 1 (Poly Pizza sin clave) | – | 0 | – |
 
-Por nivel: 214 unit, 105 integration (incluidos 7 xfail), 23 ui (1 xfail; 1 necesita Blender), 16 blender (15 en `tests/blender` y el test de UI del visor 3D) y 4 live.
+Por nivel, con `--blender`:
 
-Cobertura por módulo con `--blender`: sources 98,3 %, pipeline 96,5 %, favourites 100 %, modelcheck 100 %, demo 93,0 %, server 85,6 %, rigmarkers 80,6 %, animate 70,5 % y assets 64,8 %. Se cumplen los criterios de salida (≥ 70 % en total y ≥ 90 % en sources y favourites). Los huecos que quedan son a propósito:
+| Nivel | Pasan | Saltados |
+|---|---|---|
+| unit | 214 | 0 |
+| integration | 116 | 0 |
+| ui | 29 (uno es el del visor 3D, que necesita Blender) | 0 |
+| blender | 15 | 0 |
+| live | 0 | 4 |
 
-- `assets.py` y parte de `animate.py`: la descarga y conversión de modelos reales de Sketchfab o Poly Pizza, que necesitan red y modelos de terceros.
-- `server.py`: el arranque desde la línea de comandos (se ejecuta en subproceso, fuera de la medición) y las líneas que solo alcanza el bug abierto BUG-05.
+No queda ningún bug abierto: los seis encontrados (BUG-01 a BUG-06) están cerrados y verificados.
+
+Cobertura por módulo con `--blender`: sources 98,3 %, pipeline 96,5 %, favourites 100 %, modelcheck 100 %, demo 93,0 %, server 86,9 %, rigmarkers 80,6 %, animate 70,5 % y assets 64,8 %. Se cumplen los criterios de salida (≥ 70 % en total y ≥ 90 % en sources y favourites).
+
+Los huecos que quedan son a propósito:
+
+- `assets.py` y parte de `animate.py`: la descarga y la conversión de modelos reales de Sketchfab o Poly Pizza, que necesitan red y modelos de terceros.
+- `server.py`: el arranque desde la línea de comandos, que se ejecuta en subproceso y queda fuera de la medición.

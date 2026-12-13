@@ -132,32 +132,70 @@ def test_body_over_the_limit_is_413_without_reading_it(live):
     assert status_of(answer) == 413 and b"request too large" in answer
 
 
-BUG05 = pytest.mark.xfail(reason="BUG-05: wrongly typed input (non-numeric max_faces/max_candidates, a JSON body "
-                                  "that is not an object, a non-numeric Content-Length) raises inside the handler: "
-                                  "the connection is dropped with no answer instead of a 400", strict=True)
+def body_of(answer: bytes) -> dict:
+    return json.loads(answer.split(b"\r\n\r\n", 1)[1])
 
+
+def post_raw(path: str, payload: bytes, length: bytes | None = None) -> bytes:
+    length = str(len(payload)).encode() if length is None else length
+    return raw_request(b"POST " + path.encode() + b" HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                       b"Content-Length: " + length + b"\r\n\r\n" + payload)
+
+
+# BUG-05 (closed by DEV at 11:25, verified by QA): wrongly typed input used to raise inside the handler and drop
+# the connection with no answer. Each case now must get a 400 with a JSON error, start no job, and leave the
+# server answering.
 
 @pytest.mark.bug("BUG-05")
-@BUG05
-@pytest.mark.parametrize("body", [
-    {"description": "x", "max_faces": "lots"},
-    {"description": "x", "max_candidates": "many"},
-    {"description": "x", "max_candidates": None},
-    [1, 2, 3],
-    "just a string",
-    None,
+@pytest.mark.parametrize("body, error", [
+    ({"description": "x", "max_faces": "lots"}, "must be numbers"),
+    ({"description": "x", "max_candidates": "many"}, "must be numbers"),
+    ({"description": "x", "max_candidates": None}, "must be numbers"),
+    ([1, 2, 3], "must be a JSON object"),
+    ("just a string", "must be a JSON object"),
+    (None, "must be a JSON object"),
+    # widened by DEV's fix: a string instead of a list used to be iterated letter by letter
+    ({"description": "x", "licenses": "cc0"}, "licenses must be a list"),
+    ({"description": "x", "sources": "sketchfab"}, "sources must be a list"),
+    ({"description": "x", "images": {"a": 1}}, "images must be a list"),
+    ({"description": "x", "licenses": 5}, "licenses must be a list"),
 ])
-def test_wrongly_typed_input_gets_a_400_not_a_dropped_connection(live, body):
-    answer = raw_request(b"POST /api/jobs HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
-                         b"Content-Length: %d\r\n\r\n%s" % (len(json.dumps(body)), json.dumps(body).encode()))
+def test_wrongly_typed_input_gets_a_400_not_a_dropped_connection(live, body, error):
+    answer = post_raw("/api/jobs", json.dumps(body).encode())
     assert status_of(answer) == 400, answer[:200]
+    assert error in body_of(answer)["error"]
+    assert server.JOBS == {}                                    # nothing was started
+    assert live.get("/api/config")[0] == 200                    # and the server still answers
 
 
 @pytest.mark.bug("BUG-05")
-@BUG05
-def test_non_numeric_content_length_gets_a_400(live):
-    answer = raw_request(b"POST /api/jobs HTTP/1.1\r\nHost: x\r\nContent-Length: abc\r\n\r\n{}")
+@pytest.mark.parametrize("length", [b"abc", b"-5", b"1.5"])
+def test_invalid_content_length_gets_a_400(live, length):
+    """A negative length was added by DEV's fix: read(-5) would wait for the client to close."""
+    answer = post_raw("/api/jobs", b"{}", length=length)
     assert status_of(answer) == 400, answer[:200]
+    assert body_of(answer) == {"error": "invalid Content-Length"}
+
+
+@pytest.mark.bug("BUG-05")
+def test_a_body_that_is_not_utf8_gets_a_400(live):
+    answer = post_raw("/api/jobs", b'{"description": "\xff\xfe"}')
+    assert status_of(answer) == 400 and "error" in body_of(answer)
+
+
+@pytest.mark.bug("BUG-05")
+@pytest.mark.parametrize("path, body", [
+    ("/api/animate", {"candidate": 5}),
+    ("/api/animate", {"candidate": "polypizza:TFlEjNafR1"}),
+    ("/api/favourites", {"model": 5}),
+    ("/api/judge", {"pool_id": 5, "uid": "x", "verdict": "good"}),
+])
+def test_other_routes_answer_400_to_wrongly_typed_fields(live, path, body):
+    """DEV's catch-all: a TypeError/ValueError/AttributeError while routing becomes a 400, on every route."""
+    answer = post_raw(path, json.dumps(body).encode())
+    assert status_of(answer) == 400, answer[:300]
+    assert body_of(answer)["error"]
+    assert server.JOBS == {}
 
 
 def test_failed_search_job_reports_the_error(live, monkeypatch):

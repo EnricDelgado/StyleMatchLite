@@ -290,22 +290,45 @@ def test_csv_quotes_commas_and_quotes(ui):
     assert row[0] == 'Knight, "the brave"' and row[5] == "" and row[8] == 'x "y", z'
 
 
-@pytest.mark.bug("BUG-06")
-@pytest.mark.xfail(reason="BUG-06: the CSV export doesn't neutralise cells that start with = + - @, so a model "
-                          "name from a third-party library runs as a formula when the CSV is opened in a "
-                          "spreadsheet (CSV injection)", strict=True)
-def test_csv_neutralises_formula_cells(ui):
-    p = ui.p
-    search(ui)
-    text = p.evaluate("""() => new Promise(res => {
+def export_rows(ui, model: dict) -> list[str]:
+    """Run the page's exportCSV on one model and return the data row as a spreadsheet would split it."""
+    text = ui.p.evaluate("""m => new Promise(res => {
         const orig = URL.createObjectURL;
         URL.createObjectURL = b => { b.text().then(res); return orig(b); };
-        exportCSV([{name: '=HYPERLINK("http://evil.example","click")', source_label: 'S', author: '@me',
-                    license_label: 'CC0', attribution_required: false, faces: 1, score: 1, url: 'u',
-                    credit: '+cmd'}], 't.csv');
-    })""")
-    row = list(csv.reader(io.StringIO(text)))[1]
-    assert not any(cell[:1] in ("=", "+", "-", "@") for cell in row)
+        exportCSV([m], 't.csv');
+    })""", model)
+    return list(csv.reader(io.StringIO(text, newline="")))[1]
+
+
+BASE = {"name": "Knight", "source_label": "S", "author": "A", "license_label": "CC0", "attribution_required": False,
+        "faces": 1, "score": 1, "url": "u", "credit": "c"}
+
+
+# BUG-06 (closed by DEV at 11:25, verified by QA): cells starting with = + - @ ran as formulas in a spreadsheet.
+@pytest.mark.bug("BUG-06")
+@pytest.mark.parametrize("field, value", [
+    ("name", '=HYPERLINK("http://evil.example","click")'),
+    ("author", "@me"),
+    ("credit", "+cmd|' /C calc'!A0"),
+    ("name", "-2+3"),
+    # widened by DEV's fix (OWASP): a leading tab or carriage return also starts a formula in some programs
+    ("name", "\t=1+1"),
+    ("author", "\r=1+1"),
+])
+def test_csv_neutralises_formula_cells(ui, field, value):
+    search(ui)
+    row = export_rows(ui, {**BASE, field: value})
+    cell = row[["name", "source_label", "author"].index(field)] if field != "credit" else row[8]
+    assert cell == "'" + value                                  # a leading ' and the text otherwise intact
+    assert not any(c[:1] in ("=", "+", "-", "@", "\t", "\r") for c in row)
+
+
+@pytest.mark.bug("BUG-06")
+def test_csv_leaves_ordinary_cells_alone(ui):
+    """The fix must not touch normal names, a formula sign in the middle, or empty cells."""
+    search(ui)
+    row = export_rows(ui, {**BASE, "name": "Low-poly Knight = hero", "author": "me@site", "faces": None})
+    assert row[0] == "Low-poly Knight = hero" and row[2] == "me@site" and row[5] == ""
 
 
 # ---------------------------------------------------------------- the page stays local and clean

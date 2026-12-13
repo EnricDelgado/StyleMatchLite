@@ -89,7 +89,7 @@ Cuando un test destapa un bug de la app:
 2. Se publica en `.coord/BOARD.md` como «BUG para DEV», con los pasos para reproducirlo.
 3. El test queda marcado `xfail(strict=True)` con el motivo y `@pytest.mark.bug("BUG-xx")`.
 
-Como `xfail_strict` está activo, cuando DEV arregla el bug el test pasa (XPASS) y la suite falla hasta que se quita la marca. Así cada cierre queda verificado. Los bugs abiertos y cerrados están en la sección 8 de `tests/TEST_PLAN.md`.
+Como `xfail_strict` está activo, cuando DEV arregla el bug el test pasa (XPASS) y la suite falla hasta que se quita la marca. Así cada cierre queda verificado. Los bugs (todos cerrados al final de la ronda 2) están en la sección 8 de `tests/TEST_PLAN.md`.
 
 ## Integración continua
 
