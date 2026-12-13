@@ -195,5 +195,5 @@ página de cada modelo antes de usarlo. Las condiciones de la API de Poly Haven 
 | `blender/hand_view.py` | Primeros planos de la mano para marcar los dedos |
 | `blender/clips.py`, `clean_weights.py`, `arm_room.py` | Retargeting, limpieza de pesos y espacio del brazo |
 | `assets/animations/` | Universal Animation Library (CC0) y `clips.json` |
-| `scripts/record_demo.py`, `scripts/take_screenshots.py` | Datos de la demo y capturas de `docs/img` |
+| `scripts/record_demo.py`, `scripts/take_screenshots.py`, `scripts/record_video.py` | Datos de la demo, capturas de `docs/img` y vídeo de demostración |
 | `run.sh` | Crea `.venv`, instala dependencias y arranca el servidor |

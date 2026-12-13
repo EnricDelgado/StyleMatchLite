@@ -147,6 +147,7 @@ ayuda, pero antes de usar un modelo abre su página y comprueba la licencia.
 | `assets/animations/` | Biblioteca de animaciones y `clips.json`, la tabla de clips |
 | `scripts/record_demo.py` | Regenera los datos de la demo a partir de ejecuciones reales |
 | `scripts/take_screenshots.py` | Regenera las capturas de `docs/img` (modo demo, Playwright) |
+| `scripts/record_video.py` | Graba el vídeo de demostración (modo demo, Playwright + ffmpeg, rótulos en español) |
 | `tests/` | Pruebas automáticas (ver `TESTING.md`) |
 
 Lo que la herramienta escribe (`work/`, `.cache/`, `favourites.json`, `judgments/`) queda en la carpeta del
