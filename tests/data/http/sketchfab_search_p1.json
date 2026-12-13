@@ -1,0 +1,27 @@
+{
+  "_comment": "Recorded shape of GET https://api.sketchfab.com/v3/search?type=models (trimmed, anonymised). Page 1 of 2. Mixes allowed and forbidden licences on purpose: the adapter must re-check every result.",
+  "next": "https://api.sketchfab.com/v3/search?type=models&cursor=24&q=PAGE2",
+  "results": [
+    {"uid": "sf0001", "name": "Low Poly Knight", "isDownloadable": true, "faceCount": 2400, "likeCount": 310, "animationCount": 0,
+     "license": {"label": "CC Attribution"}, "user": {"displayName": "Ann Modeler", "username": "ann"},
+     "thumbnails": {"images": [{"width": 256, "url": "https://media.example/sf0001_256.jpg"}, {"width": 720, "url": "https://media.example/sf0001_720.jpg"}, {"width": 1024, "url": "https://media.example/sf0001_1024.jpg"}]}},
+    {"uid": "sf0002", "name": "Toy Tree", "isDownloadable": true, "faceCount": 600, "likeCount": 45, "animationCount": 2,
+     "license": {"label": "CC0 Public Domain"}, "user": {"username": "bo"},
+     "thumbnails": {"images": [{"width": 512, "url": "https://media.example/sf0002_512.jpg"}]}},
+    {"uid": "sf0003", "name": "Treasure Chest", "isDownloadable": true, "faceCount": 900, "likeCount": 12, "animationCount": 0,
+     "license": {"label": "Free Standard"}, "user": {"displayName": "Cy"},
+     "thumbnails": {"images": []}},
+    {"uid": "sf0004", "name": "NC Dragon", "isDownloadable": true, "faceCount": 12000, "likeCount": 999,
+     "license": {"label": "CC Attribution-NonCommercial"}, "user": {"displayName": "Dee"}, "thumbnails": {"images": []}},
+    {"uid": "sf0005", "name": "SA Castle", "isDownloadable": true, "faceCount": 5000, "likeCount": 50,
+     "license": {"label": "CC Attribution-ShareAlike"}, "user": {"displayName": "Eve"}, "thumbnails": {"images": []}},
+    {"uid": "sf0006", "name": "Paid Store Car", "isDownloadable": true, "faceCount": 5000, "likeCount": 50,
+     "license": {"label": "Standard"}, "user": {"displayName": "Fay"}, "thumbnails": {"images": []}},
+    {"uid": "sf0007", "name": "Editorial Logo Can", "isDownloadable": true, "faceCount": 300, "likeCount": 5,
+     "license": {"label": "Editorial"}, "user": {"displayName": "Gus"}, "thumbnails": {"images": []}},
+    {"uid": "sf0008", "name": "View Only Statue", "isDownloadable": false, "faceCount": 300, "likeCount": 5,
+     "license": {"label": "CC Attribution"}, "user": {"displayName": "Hal"}, "thumbnails": {"images": []}},
+    {"uid": "sf0009", "name": "No Licence Info", "isDownloadable": true, "faceCount": 300, "likeCount": 5,
+     "license": null, "user": null, "thumbnails": null}
+  ]
+}

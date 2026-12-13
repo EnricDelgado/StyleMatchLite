@@ -1,0 +1,4 @@
+{
+  "_comment": "Search hits: slugs that point into the asset list; 'ghost_asset' is missing from it and must be skipped.",
+  "results": [{"slug": "wooden_chair"}, {"slug": "rock_moss"}, {"slug": "ghost_asset"}, {"slug": "barrel_old"}]
+}

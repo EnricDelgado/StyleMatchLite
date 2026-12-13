@@ -1,0 +1,4 @@
+{"type":"system","subtype":"init","model":"test-model"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"thinking about it"}]}}
+not json at all: the parser must skip lines like this
+{"type":"result","subtype":"success","is_error":false,"result":"","structured_output":{"scores":[{"index":0,"score":7,"reason":"ok","ip_risk":false,"riggable":true,"rig_kind":"humanoid"}]}}

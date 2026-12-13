@@ -1,0 +1,7 @@
+{
+  "_comment": "Recorded shape of GET https://api.polyhaven.com/assets?t=models (trimmed). Every Poly Haven asset is CC0.",
+  "wooden_chair": {"name": "Wooden Chair", "authors": {"Rico Cilliers": "All"}, "polycount": 4200, "download_count": 5000,
+                   "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_chair.png?width=256&height=256"},
+  "rock_moss": {"name": "Mossy Rock", "authors": {"Ann": "Model", "Bo": "Textures"}, "polycount": 250000, "download_count": 900},
+  "barrel_old": {"name": "Old Barrel", "authors": {}, "polycount": null, "download_count": 10}
+}

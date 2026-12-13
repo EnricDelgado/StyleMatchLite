@@ -1,0 +1,10 @@
+{
+  "_comment": "Recorded style brief (analyze_style) for a character search. The fake Claude trims 'sources' to the enum the schema allows.",
+  "style_name": "Chunky Toy Low Poly",
+  "style_summary": "Flat vertex colours, soft pastel palette, rounded toy-like proportions and no textures.",
+  "traits": ["flat shading", "pastel palette", "rounded shapes", "no textures", "big heads"],
+  "avoid": ["photoreal textures", "PBR materials", "realistic proportions"],
+  "queries": ["low poly character", "toy hero", "stylized knight"],
+  "sources": ["sketchfab", "polypizza", "polyhaven"],
+  "is_character": true
+}

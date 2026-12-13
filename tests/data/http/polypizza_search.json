@@ -1,0 +1,16 @@
+{
+  "_comment": "Recorded shape of GET https://api.poly.pizza/v1.1/search/<q> (trimmed, anonymised). Field names vary between API versions, so some entries use the alternative spellings the adapter accepts.",
+  "results": [
+    {"ID": "pp001", "Title": "Pine Tree", "Licence": "CC0 1.0", "Creator": {"Username": "kay"}, "Thumbnail": "https://media.example/pp001.webp",
+     "Tri Count": 320, "Likes": 40, "Animated": false, "Download": "https://media.example/pp001.glb"},
+    {"ID": "pp002", "Title": "Little Robot", "Licence": "CC-BY 3.0", "Creator": {"Username": "lee"}, "Thumbnail": "https://media.example/pp002.webp",
+     "Tri Count": 1500, "Likes": 90, "Animated": true, "Download": "https://media.example/pp002.glb",
+     "Attribution": "Little Robot by lee [CC-BY] via Poly Pizza"},
+    {"Id": "pp003", "Name": "Mislabelled Barrel", "License": {"Name": "CC BY-NC 4.0"}, "Creator": {"Username": "max"}, "thumbnail": "https://media.example/pp003.webp",
+     "TriCount": 200, "Downloads": 3},
+    {"id": "pp004", "title": "Big Rock", "license": "", "Creator": "nat", "Thumbnail": "https://media.example/pp004.webp",
+     "Triangles": 90000, "Likes": 1},
+    {"Title": "Entry without an id", "Licence": "CC0 1.0"},
+    {"ID": "pp005", "Title": "Share Alike Lamp", "Licence": "CC BY-SA 4.0", "Creator": {"Username": "oz"}, "Thumbnail": "https://media.example/pp005.webp"}
+  ]
+}

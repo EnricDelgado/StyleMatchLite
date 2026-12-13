@@ -1,0 +1,72 @@
+{
+  "_comment": "Page 2 (last page: next is null).",
+  "next": null,
+  "results": [
+    {
+      "uid": "sf0010",
+      "name": "Stylized Hero",
+      "isDownloadable": true,
+      "faceCount": 8000,
+      "likeCount": 77,
+      "animationCount": 0,
+      "license": {
+        "label": "CC Attribution"
+      },
+      "user": {
+        "displayName": "Ivy"
+      },
+      "thumbnails": {
+        "images": [
+          {
+            "width": 640,
+            "url": "https://media.example/sf0010_640.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "uid": "sf0011",
+      "name": "Fan Art Plumber Hero",
+      "isDownloadable": true,
+      "faceCount": 7000,
+      "likeCount": 2000,
+      "animationCount": 0,
+      "license": {
+        "label": "CC Attribution"
+      },
+      "user": {
+        "displayName": "Jo"
+      },
+      "thumbnails": {
+        "images": [
+          {
+            "width": 640,
+            "url": "https://media.example/sf0011_640.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "uid": "sf0012",
+      "name": "Wooden Crate",
+      "isDownloadable": true,
+      "faceCount": 400,
+      "likeCount": 8,
+      "animationCount": 0,
+      "license": {
+        "label": "Free Standard"
+      },
+      "user": {
+        "displayName": "Kim"
+      },
+      "thumbnails": {
+        "images": [
+          {
+            "width": 512,
+            "url": "https://media.example/sf0012_512.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

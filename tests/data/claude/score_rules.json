@@ -1,0 +1,13 @@
+{
+  "_comment": "How the fake Claude scores thumbnails: the first rule whose 'match' is in the candidate's name (case-insensitive) wins. Values recorded from real scoring answers, anonymised.",
+  "rules": [
+    {"match": "fan art", "score": 9, "reason": "Matches the style, but depicts a well-known game character.", "ip_risk": true, "riggable": true, "rig_kind": "humanoid"},
+    {"match": "knight", "score": 9, "reason": "Flat pastel colours and toy proportions match closely.", "ip_risk": false, "riggable": true, "rig_kind": "humanoid"},
+    {"match": "hero", "score": 8, "reason": "Rounded shapes and flat shading match.", "ip_risk": false, "riggable": true, "rig_kind": "humanoid"},
+    {"match": "robot", "score": 7, "reason": "Same low-poly family, slightly more saturated.", "ip_risk": false, "riggable": false, "rig_kind": "humanoid"},
+    {"match": "tree", "score": 6, "reason": "Low poly and flat, but not a character.", "ip_risk": false, "riggable": false, "rig_kind": "none"},
+    {"match": "chair", "score": 1, "reason": "Photoreal scan: unrelated style.", "ip_risk": false, "riggable": false, "rig_kind": "none"},
+    {"match": "rock", "score": 2, "reason": "Photoreal scan: unrelated style.", "ip_risk": false, "riggable": false, "rig_kind": "none"}
+  ],
+  "default": {"score": 4, "reason": "Same broad family, different treatment.", "ip_risk": false, "riggable": false, "rig_kind": "none"}
+}

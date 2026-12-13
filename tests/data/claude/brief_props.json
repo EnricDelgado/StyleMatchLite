@@ -1,0 +1,10 @@
+{
+  "_comment": "Recorded style brief for a props search: Claude drops Poly Haven as a poor style fit.",
+  "style_name": "Hand Painted Props",
+  "style_summary": "Painterly textures with warm light baked in, chunky silhouettes.",
+  "traits": ["hand painted", "warm palette", "chunky silhouettes"],
+  "avoid": ["photo scans"],
+  "queries": ["hand painted barrel", "stylized chest"],
+  "sources": ["sketchfab", "polypizza"],
+  "is_character": false
+}

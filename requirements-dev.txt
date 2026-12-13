@@ -1,0 +1,11 @@
+# Test environment for StyleMatch Lite (installed by scripts/setup_tests.sh).
+# The app's own dependencies come first, so the tests import the same versions the app runs with.
+-r requirements.txt
+
+pytest>=8,<10
+pytest-cov>=5          # coverage: --cov=. --cov-report=html
+pytest-timeout>=2.3    # a hung server or Blender run fails the test instead of the whole run
+pytest-playwright>=0.5 # `page` / `browser` fixtures, --tracing, --screenshot for the UI tests
+# Pinned to the minor version whose Chromium build is already cached in ~/Library/Caches/ms-playwright
+# (chromium-1248), so the setup script doesn't download a new browser.
+playwright>=1.64,<1.65

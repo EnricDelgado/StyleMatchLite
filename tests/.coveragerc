@@ -1,0 +1,18 @@
+# Coverage of the app's Python modules (run: .venv/bin/python -m pytest --cov --cov-config=tests/.coveragerc).
+# blender/*.py run inside Blender (bpy) and are measured by the blender tests' results, not by line coverage.
+[run]
+source = .
+branch = true
+omit =
+    tests/*
+    blender/*
+    .venv/*
+    scripts/*
+
+[report]
+show_missing = true
+skip_empty = true
+precision = 1
+
+[html]
+directory = entregas/actividad2/evidencias/cobertura_html
