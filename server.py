@@ -128,14 +128,27 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ("/api/jobs", "/api/animate", "/api/rig_manual", "/api/clips", "/api/more", "/api/judge",
                              "/api/favourites", "/api/rig_fingers"):
             return self._json(404, {"error": "not found"})
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._json(400, {"error": "invalid Content-Length"})
+        if length < 0:
+            return self._json(400, {"error": "invalid Content-Length"})
         if length > MAX_BODY:
             return self._json(413, {"error": "request too large"})
         try:
             body = json.loads(self.rfile.read(length))
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return self._json(400, {"error": "invalid JSON"})
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "the request body must be a JSON object"})
+        try:
+            return self._post(body)
+        except (TypeError, ValueError, AttributeError) as e:
+            # a field of the wrong type: answer 400 instead of dropping the connection
+            return self._json(400, {"error": f"invalid request: {e}"})
 
+    def _post(self, body):
         if self.path == "/api/animate":
             import animate
             cand = body.get("candidate") or {}
@@ -217,14 +230,22 @@ class Handler(BaseHTTPRequestHandler):
         if not images and not description.strip():
             return self._json(400, {"error": "Give a style description, reference images, or both."})
         max_faces = body.get("max_faces")
+        for key in ("licenses", "sources", "images"):
+            if not isinstance(body.get(key, []), list):
+                return self._json(400, {"error": f"{key} must be a list"})
+        try:
+            max_faces = int(max_faces) if max_faces else None
+            max_candidates = max(12, min(150, int(body.get("max_candidates", 72))))
+        except (TypeError, ValueError):
+            return self._json(400, {"error": "max_faces and max_candidates must be numbers"})
         params = {
             "description": description,
             "subject": str(body.get("subject", ""))[:500],
             "images": images,
             "licenses": [str(l) for l in body.get("licenses", [])],
             "sources": [str(x) for x in body.get("sources", [])],
-            "max_faces": int(max_faces) if max_faces else None,
-            "max_candidates": max(12, min(150, int(body.get("max_candidates", 72)))),
+            "max_faces": max_faces,
+            "max_candidates": max_candidates,
             "pages": 2 if body.get("deep") else 1,
         }
         self._json(200, {"id": start_job(params, demo.search if demo.ON else pipeline.run)})

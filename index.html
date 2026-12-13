@@ -693,7 +693,14 @@ $('export').onclick = () => {
 function exportCSV(picks, filename) {
   const rows = [['name', 'source', 'author', 'license', 'credit_required', 'faces', 'score', 'url', 'credit_line']]
     .concat(picks.map(r => [r.name, r.source_label, r.author, r.license_label, r.attribution_required ? 'yes' : 'no', r.faces ?? '', r.score, r.url, r.credit]));
-  const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  // names, authors and credits come from whoever uploaded the model: a cell starting with = + - @
+  // (or a tab/CR) would run as a formula in a spreadsheet, so it gets a leading ' (OWASP CSV injection)
+  const cell = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const csv = rows.map(row => row.map(cell).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = filename;
