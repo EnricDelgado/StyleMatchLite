@@ -173,6 +173,29 @@ def test_animate_is_enabled_only_for_the_bundled_characters(ui, shot):
     shot(ui.p, "animate_desactivado")
 
 
+def test_without_blender_animate_is_off_and_says_why(page, tmp_path):
+    """A machine without Blender (the CI runners, a reviewer's laptop): search still works, Animate is offered
+    nowhere and says how to fix it."""
+    from qa_support import QA_PORT, start_app_process, stop_app_process
+    proc, base = start_app_process(tmp_path, "--demo", port=QA_PORT + 1,
+                                   env={"BLENDER_BIN": str(tmp_path / "no-blender-here")})
+    try:
+        page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+        with page.expect_response(lambda r: r.url.endswith("/api/config")):
+            page.goto(base + "/")
+        page.wait_for_function("() => document.getElementById('go').textContent === 'Show demo results'")
+        w = type("W", (), {"p": page})()
+        search(w)
+        set_min_score(w, 0)
+        page.uncheck("#hideip")
+        cards = visible_cards(w)
+        assert cards and not [c for c in cards if c["anim"] == "on"]
+        demo = [c for c in cards if c["uid"] in DEMO_UIDS]
+        assert len(demo) == 2 and all("Blender was not found" in c["animWhy"] for c in demo)
+    finally:
+        stop_app_process(proc)
+
+
 def test_animate_dialog_offers_only_the_blender_pipeline(ui, shot):
     search(ui)
     p = ui.p

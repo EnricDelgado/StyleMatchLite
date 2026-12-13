@@ -10,16 +10,28 @@ from pathlib import Path
 
 import pytest
 
-from qa_support import ROOT, png_bytes, start_app_process, stop_app_process
+from qa_support import BLENDER, ROOT, png_bytes, start_app_process, stop_app_process
 
 SHOTS = ROOT / "entregas" / "actividad2" / "evidencias" / "capturas_ui"
+
+
+def blender_stand_in(folder: Path) -> Path:
+    """An executable that is not Blender. The page only asks the server *whether* Blender exists (/api/config) to
+    offer Animate; tests that open the dialog without starting a job never run it. Used where Blender isn't
+    installed (CI), so the page tests check the same thing on every machine. Jobs that need the real Blender are
+    marked `blender` and skipped there."""
+    exe = folder / "blender-stand-in"
+    exe.write_text("#!/bin/sh\necho 'not Blender: a stand-in for the UI tests' >&2\nexit 1\n")
+    exe.chmod(0o755)
+    return exe
 
 
 @pytest.fixture(scope="module")
 def demo_app(tmp_path_factory):
     """One demo server per test module (its favourites persist across that module's tests, like a session)."""
     data = tmp_path_factory.mktemp("demo-data")
-    proc, base = start_app_process(data, "--demo")
+    env = {} if Path(BLENDER).exists() else {"BLENDER_BIN": str(blender_stand_in(data))}
+    proc, base = start_app_process(data, "--demo", env=env)
     yield {"base": base, "data": data}
     stop_app_process(proc)
 
