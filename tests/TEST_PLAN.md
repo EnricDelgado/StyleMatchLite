@@ -46,7 +46,7 @@ Riesgo = impacto × probabilidad, con valores de 1 a 3. P1 se prueba a fondo en 
 
 El marker de nivel se asigna por carpeta en `conftest.py`. `blender` y `live` se saltan sin su opción, y también con ella si falta Blender o faltan credenciales.
 
-**Dobles de prueba** (`tests/conftest.py`, datos en `tests/data/`):
+**Dobles de prueba** (clases en `tests/qa_support.py`, fixtures en `tests/conftest.py`, datos en `tests/data/`):
 
 - `fake_claude` sustituye a `pipeline.claude_json` y responde según el esquema JSON pedido: un *brief* grabado (`data/claude/brief_*.json`) o puntuaciones por reglas sobre el nombre del candidato (`data/claude/score_rules.json`). Registra cada llamada y puede simular fallos (`fail_next`).
 - `fake_http` sustituye a `sources.get_json` (respuestas grabadas de las tres APIs en `data/http/`, con licencias prohibidas mezcladas a propósito) y a `pipeline._fetch` (miniaturas PNG generadas, o rotas a demanda).
@@ -65,7 +65,7 @@ El marker de nivel se asigna por carpeta en `conftest.py`. `blender` y `live` se
 ## 5. Fuera de alcance
 
 - La calidad estética de las puntuaciones de Claude (es subjetiva; la herramienta original tenía una evaluación manual aparte).
-- El contrato exacto de las APIs externas, fuera del único test `live`.
+- El contrato exacto de las APIs externas, fuera de los tests `live` (`tests/live/`, a mano).
 - La calidad visual del rig (pesos, deformaciones) más allá de las comprobaciones automáticas de Blender: sin NaN, todos los clips presentes, la malla dentro de límites.
 - Rendimiento y carga: es una herramienta local de un solo usuario.
 - Navegadores distintos de Chromium y pantallas móviles.
@@ -78,24 +78,48 @@ El marker de nivel se asigna por carpeta en `conftest.py`. `blender` y `live` se
 - La confidencialidad se comprueba con grep, con 0 resultados.
 - Evidencias de cada ejecución relevante en `entregas/actividad2/evidencias/` (salida de pytest, JUnit XML, cobertura en txt y html, capturas o trazas).
 
-## 7. Trazabilidad (ronda 1)
+## 7. Trazabilidad
 
-| Funcionalidad | Archivos de test |
-|---|---|
-| F1 Licencias | `unit/test_licenses.py`, `unit/test_sources.py`, `integration/test_search_flow.py` |
-| F2 IP / fan art | `unit/test_scoring.py`, `integration/test_search_flow.py` |
-| F3 Claude | `unit/test_claude_parsing.py`, `unit/test_scoring.py` |
-| F4 Créditos | `unit/test_licenses.py`, `unit/test_sources.py`, `unit/test_favourites.py` |
-| F5 Pipeline | `integration/test_search_flow.py` |
-| F7 Trabajos | `unit/test_jobs.py` |
-| F8 Favoritos | `unit/test_favourites.py` |
-| F10 Rig (lógica) | `unit/test_rig_markers.py`, `unit/test_animate_logic.py` |
-| F6, F9, F11, F10 (Blender) | ronda 2: `integration/test_http_api.py`, `ui/`, `blender/` |
+| Funcionalidad | Prioridad | Archivos de test | Ronda |
+|---|---|---|---|
+| F1 Licencias | P1 | `unit/test_licenses.py`, `unit/test_sources.py`, `integration/test_search_flow.py`, `integration/test_http_api.py` (filtro de la petición), `ui/test_demo_ui.py` (licencias del formulario) | 1-2 |
+| F2 IP / fan art | P1 | `unit/test_scoring.py`, `integration/test_search_flow.py`, `ui/test_demo_ui.py::test_min_score_and_ip_filters` | 1-2 |
+| F3 Claude | P1 | `unit/test_claude_parsing.py`, `unit/test_scoring.py`, `live/test_live_contract.py::test_claude_brief_contract` | 1-2 |
+| F4 Créditos y CSV | P1 | `unit/test_licenses.py`, `unit/test_sources.py`, `unit/test_favourites.py`, `ui/test_demo_ui.py` (export, comillas, BUG-06) | 1-2 |
+| F5 Pipeline | P2 | `integration/test_search_flow.py` | 1 |
+| F6 Endpoints HTTP | P2 | `integration/test_http_api.py` (400/404/413, tipos erróneos, rutas con `..`, claves que no se filtran) | 2 |
+| F7 Trabajos | P2 | `unit/test_jobs.py`, `integration/test_http_api.py` | 1-2 |
+| F8 Favoritos | P2 | `unit/test_favourites.py`, `integration/test_http_api.py`, `ui/test_demo_ui.py` | 1-2 |
+| F9 Modo demo | P2 | `integration/test_http_api.py` (config, 37 resultados, sin Claude ni red, Animate solo con los personajes incluidos, `server.py --demo` como proceso) | 2 |
+| F10 Rig (lógica) | P3 | `unit/test_rig_markers.py`, `unit/test_animate_logic.py` | 1 |
+| F10 Rig (Blender) | P3 | `blender/test_demo_characters.py`: GLB con los clips pedidos, esqueleto Rigify, dedos solo en el personaje que los tiene, sin NaN, pies en el suelo, articulaciones dentro de la malla, reutilización del rig, Animations…, Fix rig y Fix fingers por HTTP | 2 |
+| F11 UI | P2 | `ui/test_demo_ui.py`: indicador DEMO, validación del formulario, filtros de puntuación, IP, fuente y licencia, favoritos, export, diálogo Animate, Animate desactivado fuera de la demo, sin llamadas externas, visor 3D (`--blender`) | 2 |
+| F12 Fuentes reales | P3 | `live/test_live_contract.py` (Sketchfab, Poly Haven, Poly Pizza con clave, Claude) | 2 |
 
 ## 8. Bugs encontrados (resumen; el detalle está en el tablero)
 
-| Id | Severidad | Resumen | Test |
-|---|---|---|---|
-| BUG-01 | Alta | Licencias con las palabras partidas (“Share Alike”, “Non-Commercial”, “No Derivatives”) se clasifican como CC BY | `unit/test_licenses.py::test_forbidden_licences_with_split_words_are_rejected` |
-| BUG-02 | Media | Los resultados no se comprueban contra las licencias que eligió el usuario; Poly Pizza sin texto de licencia confía en el filtro de la consulta | `unit/test_licenses.py::test_results_respect_the_licences_the_user_picked` |
-| BUG-03 | Media | La comprobación de zip-slip compara prefijos de cadena (`out` frente a `out-evil`) | `unit/test_animate_logic.py::test_zip_paths_into_a_sibling_folder_with_the_same_prefix_are_refused` |
+Ciclo de cada bug: el test lo descubre en rojo, se diagnostica y se publica en el tablero como «BUG para DEV», el test queda `xfail(strict)` y, cuando DEV lo arregla, `xfail_strict` hace fallar la suite (XPASS) para obligar a quitar la marca y verificar el cierre.
+
+| Id | Severidad | Resumen | Test | Estado |
+|---|---|---|---|---|
+| BUG-01 | Alta | Licencias con las palabras partidas (“Share Alike”, “Non-Commercial”, “No Derivatives”) se clasifican como CC BY | `unit/test_licenses.py::test_forbidden_licences_with_split_words_are_rejected` | **Cerrado** (verificado en `2026-12-13_1055_r2_1_bugs_cerrados`) |
+| BUG-02 | Media | Los resultados no se comprueban contra las licencias que eligió el usuario; Poly Pizza sin texto de licencia confía en el filtro de la consulta | `unit/test_licenses.py::test_results_respect_the_licences_the_user_picked` | **Cerrado** (ídem) |
+| BUG-03 | Media | La comprobación de zip-slip compara prefijos de cadena (`out` frente a `out-evil`) | `unit/test_animate_logic.py::test_zip_paths_into_a_sibling_folder_with_the_same_prefix_are_refused` | **Cerrado** (ídem) |
+| BUG-04 | Baja | `remaining` contaba modelos sin miniatura, así que «Score more» se ofrecía sin nada que puntuar | `integration/test_search_flow.py::test_remaining_only_counts_models_that_can_still_be_scored`, `::test_score_more_is_offered_exactly_as_many_times_as_it_can_work` | **Cerrado** (ídem) |
+| BUG-05 | Media | Un cuerpo POST con tipos erróneos (`"sources": 5`, lista en vez de objeto…) o un `Content-Length` no numérico cierra la conexión sin respuesta en vez de devolver 400 | `integration/test_http_api.py` (7 casos, marca `BUG-05`) | Abierto (xfail) |
+| BUG-06 | Media (seguridad) | El export CSV no neutraliza celdas que empiezan por `= + - @` (CSV injection con nombres de modelos de terceros) | `ui/test_demo_ui.py::test_csv_neutralises_formula_cells` | Abierto (xfail) |
+
+## 9. Resultados de la ronda 2
+
+| Ejecución (evidencia) | Pasan | Saltados | xfail (bugs abiertos) | Cobertura (líneas + ramas) |
+|---|---|---|---|---|
+| Por defecto: unit + integration + ui (`2026-12-13_1118_r2_final_por_defecto`) | 333 | 20 (blender y live) | 8 | 73,2 % |
+| Con `--blender` (`2026-12-13_1117_r2_final_con_blender`) | 349 | 4 (live) | 8 | **85,0 %** |
+| Live, una sola vez (`2026-12-13_1111_r2_4_live_fuentes_unica`) | 2 (Sketchfab, Poly Haven) | 1 (Poly Pizza sin clave) | – | – |
+
+Por nivel: 214 unit, 105 integration (incluidos 7 xfail), 23 ui (1 xfail; 1 necesita Blender), 16 blender (15 en `tests/blender` y el test de UI del visor 3D) y 4 live.
+
+Cobertura por módulo con `--blender`: sources 98,3 %, pipeline 96,5 %, favourites 100 %, modelcheck 100 %, demo 93,0 %, server 85,6 %, rigmarkers 80,6 %, animate 70,5 % y assets 64,8 %. Se cumplen los criterios de salida (≥ 70 % en total y ≥ 90 % en sources y favourites). Los huecos que quedan son a propósito:
+
+- `assets.py` y parte de `animate.py`: la descarga y conversión de modelos reales de Sketchfab o Poly Pizza, que necesitan red y modelos de terceros.
+- `server.py`: el arranque desde la línea de comandos (se ejecuta en subproceso, fuera de la medición) y las líneas que solo alcanza el bug abierto BUG-05.

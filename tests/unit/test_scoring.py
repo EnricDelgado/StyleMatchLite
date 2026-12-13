@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 import pipeline
-from conftest import png_bytes
+from qa_support import png_bytes
 
 BRIEF = {"style_name": "Toy", "style_summary": "Flat pastel.", "traits": ["flat"], "avoid": ["pbr"],
          "is_character": True}
@@ -95,7 +95,7 @@ def test_scoring_prefix_carries_the_brief_and_is_cached(fake_claude):
 
 
 def test_reference_images_go_before_the_candidates(fake_claude):
-    from conftest import data_url
+    from qa_support import data_url
     pipeline._score_with_claude(usable(1), BRIEF, [data_url()], "", 12, lambda *_: None)
     content = fake_claude.calls[0][1]
     assert content[0]["text"] == "STYLE REFERENCES:" and content[1]["type"] == "image"

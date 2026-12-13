@@ -16,7 +16,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "blender"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))   # the app's blender/ folder
 import fit_joints  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]

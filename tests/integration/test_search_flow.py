@@ -9,7 +9,7 @@ import json
 import pytest
 
 import pipeline
-from conftest import data_url
+from qa_support import data_url
 
 
 def job(**over):

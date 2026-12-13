@@ -12,7 +12,7 @@ import pytest
 import animate
 import modelcheck
 import rigmarkers
-from conftest import ROOT
+from qa_support import ROOT
 
 
 def glb_json(path: Path) -> dict:

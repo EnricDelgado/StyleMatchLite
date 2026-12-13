@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 import pipeline
-from conftest import DATA, data_url, png_bytes
+from qa_support import DATA, data_url, png_bytes
 
 SCHEMA = pipeline.SCORE_SCHEMA
 REAL_CLAUDE_BIN = pipeline._claude_bin   # taken before the autouse fixture blocks it
