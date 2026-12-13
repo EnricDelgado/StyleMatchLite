@@ -1,0 +1,10 @@
+# Normalise line endings; shell scripts must stay LF to run on macOS/Linux.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+
+# Binary assets are stored as-is in the repository (no Git LFS needed to clone and run the demo).
+*.glb binary
+*.png binary
+*.webp binary
+*.gif binary

@@ -1,0 +1,146 @@
+{
+ "candidate": {
+  "uid": "polypizza:TFlEjNafR1",
+  "source": "polypizza",
+  "name": "Cool Bannana Guy",
+  "url": "https://poly.pizza/m/TFlEjNafR1",
+  "author": "Polygonal Mind",
+  "license": "cc0",
+  "license_label": "CC0 1.0",
+  "credit": "\"Cool Bannana Guy\" by Polygonal Mind (https://poly.pizza/m/TFlEjNafR1) - CC0, credit optional",
+  "faces": 3564
+ },
+ "license": "CC0 1.0",
+ "recorded_from_job": "345710e042",
+ "recorded": "2026-12-13",
+ "extra_yaw": 180,
+ "roll": 0.0,
+ "markers_px": {
+  "chin": {
+   "x": 384.0,
+   "y": 270.0
+  },
+  "neck": {
+   "x": 384.0,
+   "y": 300.0
+  },
+  "lshoulder": {
+   "x": 460.0,
+   "y": 315.0
+  },
+  "rshoulder": {
+   "x": 308.0,
+   "y": 315.0
+  },
+  "lelbow": {
+   "x": 569.0045871077026,
+   "y": 315.4999894791661
+  },
+  "relbow": {
+   "x": 198.9954128922974,
+   "y": 315.4999894791661
+  },
+  "larm": {
+   "x": 666.4961540933757,
+   "y": 317.2499704162541
+  },
+  "rarm": {
+   "x": 101.50384590662429,
+   "y": 317.2499704162541
+  },
+  "lhip": {
+   "x": 428.5,
+   "y": 505.0
+  },
+  "rhip": {
+   "x": 339.5,
+   "y": 505.0
+  },
+  "lknee": {
+   "x": 429.0,
+   "y": 612.0
+  },
+  "rknee": {
+   "x": 339.0,
+   "y": 612.0
+  },
+  "lankle": {
+   "x": 425.50011713385135,
+   "y": 710.0229585079354
+  },
+  "rankle": {
+   "x": 342.49988286614865,
+   "y": 710.0229585079354
+  },
+  "groin": {
+   "x": 384.0,
+   "y": 522.0
+  }
+ },
+ "held_px": null,
+ "fingers": {
+  "kind": "points",
+  "px": {
+   "fingers": [
+    [
+     [
+      350,
+      372
+     ],
+     [
+      430,
+      365
+     ],
+     [
+      510,
+      357
+     ],
+     [
+      585,
+      345
+     ]
+    ],
+    [
+     [
+      340,
+      235
+     ],
+     [
+      420,
+      215
+     ],
+     [
+      500,
+      205
+     ],
+     [
+      580,
+      215
+     ]
+    ]
+   ],
+   "thumb": [
+    "B",
+    [
+     [
+      265,
+      320
+     ],
+     [
+      300,
+      365
+     ],
+     [
+      328,
+      405
+     ],
+     [
+      355,
+      440
+     ]
+    ]
+   ]
+  },
+  "issues": []
+ }
+}

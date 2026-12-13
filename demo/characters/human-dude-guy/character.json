@@ -1,0 +1,86 @@
+{
+ "candidate": {
+  "uid": "polypizza:83DpVkzvWk",
+  "source": "polypizza",
+  "name": "Human Dude Guy",
+  "url": "https://poly.pizza/m/83DpVkzvWk",
+  "author": "hat_my_guy",
+  "license": "cc0",
+  "license_label": "CC0 1.0",
+  "credit": "\"Human Dude Guy\" by hat_my_guy, https://poly.pizza/m/83DpVkzvWk. Licence at https://creativecommons.org/publicdomain/zero/1.0/",
+  "faces": 1151
+ },
+ "license": "CC0 1.0",
+ "recorded_from_job": "938c2556b6",
+ "recorded": "2026-12-13",
+ "extra_yaw": 0,
+ "roll": 0.0,
+ "markers_px": {
+  "chin": {
+   "x": 384.0,
+   "y": 228.0
+  },
+  "neck": {
+   "x": 384.0,
+   "y": 245.0
+  },
+  "lshoulder": {
+   "x": 422.0,
+   "y": 255.0
+  },
+  "rshoulder": {
+   "x": 346.0,
+   "y": 255.0
+  },
+  "lelbow": {
+   "x": 555.9242537215081,
+   "y": 207.88464406228974
+  },
+  "relbow": {
+   "x": 212.07574627849192,
+   "y": 207.88464406228974
+  },
+  "larm": {
+   "x": 679.2333765069379,
+   "y": 189.98173100625945
+  },
+  "rarm": {
+   "x": 88.76662349306207,
+   "y": 189.98173100625945
+  },
+  "lhip": {
+   "x": 417.0,
+   "y": 420.0
+  },
+  "rhip": {
+   "x": 351.0,
+   "y": 420.0
+  },
+  "lknee": {
+   "x": 420.99979594959905,
+   "y": 559.9714314864343
+  },
+  "rknee": {
+   "x": 347.00020405040095,
+   "y": 559.9714314864343
+  },
+  "lankle": {
+   "x": 414.7502759819131,
+   "y": 661.9436642579342
+  },
+  "rankle": {
+   "x": 353.2497240180869,
+   "y": 661.9436642579342
+  },
+  "groin": {
+   "x": 384.0,
+   "y": 462.0
+  }
+ },
+ "held_px": null,
+ "fingers": {
+  "kind": "none",
+  "hand": "mitten",
+  "problem": "The hand is one low-poly block with a blue cuff at the wrist. Neither view shows separate fingers or a thumb. The single finger chain follows the middle of the block. Its joints are estimated from the edge loops near x 375 and x 500 and the tapered end, not from real knuckles."
+ }
+}

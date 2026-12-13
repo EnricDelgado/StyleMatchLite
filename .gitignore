@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------- secrets & credentials
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+secrets.*
+credentials*.json
+.netrc
+
+# ---------------------------------------------------------------- coordination and reports (not part of the tool)
+.coord/
+entregas/
+
+# ---------------------------------------------------------------- generated output
+# Downloaded models, renders and animated GLBs
+work/
+# Cached API listings (e.g. Poly Haven)
+.cache/
+# CSV exports downloaded from the page
+stylematch-picks*.csv
+stylematch-favourites*.csv
+*.log
+# Good/Bad verdicts + reference images (for tests/score_eval.py)
+judgments/
+# Favourite models (your own list)
+favourites.json
+favourites.tmp
+
+# ---------------------------------------------------------------- Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ---------------------------------------------------------------- tests
+# Third-party models used as replay fixtures (never redistributed) and test output
+tests/fixtures/
+tests/out/
+
+# ---------------------------------------------------------------- tools & OS
+.DS_Store
+.claude/settings.local.json
+.claude/launch.json
+.vscode/
+.idea/
+*.blend1
+*.swp
+.coverage
+.coverage.*
+htmlcov/

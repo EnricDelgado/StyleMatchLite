@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StyleMatch Lite</title>
+<style>
+:root {
+  --bg: #f4f3ef; --panel: #ffffff; --field: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e1dc;
+  --accent: #3b5bdb; --accent-ink: #fff; --good: #2b7a3a; --mid: #c27c0e; --bad: #c92a2a;
+  --chip: #eeece7; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  --fav: #e8590c; --lic-cc0: #d3f9d8; --lic-cc0-ink: #1b5e20; --lic-by: #dbe4ff; --lic-by-ink: #2b3a8c;
+  /* Inverse surface (the minimised job bar, messages): dark on the light theme, light on the dark one. */
+  --inv: #1f2433; --inv-ink: #f4f6fb; --inv-muted: #b4bbcc; --inv-line: #3a4157;
+  --inv-accent: #91a7ff; --inv-good: #69db7c; --inv-mid: #ffd43b; --inv-bad: #ff8787;
+  --on-status: #ffffff;  /* text on --good / --bad fills */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c; --panel: #1b1f29; --field: #12151c; --ink: #e9ecf3; --muted: #9aa2b4; --line: #2c3241;
+    --accent: #7c93ff; --accent-ink: #0b0e16; --good: #51cf66; --mid: #fcc419; --bad: #ff6b6b;
+    --chip: #262c3a; --shadow: 0 1px 2px rgba(0,0,0,.3);
+    --fav: #ff922b; --lic-cc0: #1e3a24; --lic-cc0-ink: #8ce99a; --lic-by: #232c4d; --lic-by-ink: #a5b4fc;
+    --inv: #eef1f8; --inv-ink: #151922; --inv-muted: #565e72; --inv-line: #cfd5e3;
+    --inv-accent: #3b5bdb; --inv-good: #237032; --inv-mid: #8a5600; --inv-bad: #c92a2a;
+    --on-status: #0b0e16;
+  }
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+header { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; background: var(--panel); }
+header h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+header span { color: var(--muted); }
+.layout { display: grid; grid-template-columns: var(--side-w, 340px) 1fr; min-height: calc(100vh - 60px); }
+.layout.noside { grid-template-columns: 52px 1fr; }
+.layout.noside > aside#side { display: none; }
+aside#side { position: relative; background: var(--panel); }
+.sizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 5; }
+.sizer:hover, .sizer.drag { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.sidehead { display: flex; align-items: center; justify-content: space-between; margin: -6px -6px -6px 0; }
+.sidehead b { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.rail { display: none; border-right: 1px solid var(--line); background: var(--panel); padding: 14px 0; justify-content: center; align-items: flex-start; }
+.layout.noside > .rail { display: flex; }
+.rail .lbl { display: none; }
+aside { border-right: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+main { padding: 20px 24px; min-width: 0; }
+label.f { display: block; font-weight: 600; margin-bottom: 6px; }
+.hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+textarea, input[type=text], input[type=number], select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--field); color: var(--ink); font: inherit;
+}
+textarea { min-height: 96px; resize: vertical; }
+.drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); cursor: pointer; background: var(--field); }
+.drop.over { border-color: var(--accent); color: var(--accent); }
+.refs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.refs div { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--chip); }
+.refs img { width: 100%; height: 100%; object-fit: cover; }
+.refs button { position: absolute; top: 3px; right: 3px; border: 0; border-radius: 50%; width: 20px; height: 20px; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }
+.checks label { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+button.primary:disabled { opacity: .5; cursor: default; }
+.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; text-decoration: none; display: inline-block; }
+.ghost:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.ghost:disabled { opacity: .5; cursor: default; }
+.formerr { margin: 0; color: var(--bad); font-size: 12.5px; font-weight: 600; }
+.toasts { position: fixed; left: 16px; bottom: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 10px; align-items: flex-start; background: var(--inv); color: var(--inv-ink); border-radius: 10px; padding: 10px 10px 10px 14px;
+  font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.3); border-left: 4px solid var(--inv-accent); }
+.toast.error { border-left-color: var(--inv-bad); }
+.toast span { flex: 1; padding-top: 3px; }
+.toast button { background: none; border: 0; color: var(--inv-muted); cursor: pointer; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; }
+.toast button:hover { color: var(--inv-ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; }
+.empty { color: var(--muted); padding: 60px 0; text-align: center; }
+.log { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; max-height: 160px; overflow: auto; margin-bottom: 16px; }
+.brief { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.brief h2 { margin: 0 0 4px; font-size: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.toolbar .grow { flex: 1; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 12px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs svg { width: 15px; height: 15px; fill: var(--fav); }
+.tabs .count { background: var(--chip); border-radius: 999px; padding: 0 7px; font-size: 12px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
+.card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.card.sel { outline: 2px solid var(--accent); outline-offset: -1px; }
+.thumb { position: relative; aspect-ratio: 4/3; background: var(--chip); overflow: hidden; }
+.thumb[data-view] { cursor: pointer; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
+.thumb[data-view]:hover img { transform: scale(1.03); }
+.score { position: absolute; top: 8px; left: 8px; font-weight: 700; padding: 3px 8px; border-radius: 7px; color: var(--on-status); font-size: 14px; line-height: 1.2; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.score small { font-size: 11px; font-weight: 600; opacity: .8; }
+.s-hi { background: var(--good); } .s-mid { background: var(--mid); color: #1d1d1f; } .s-lo { background: var(--bad); }
+.fav { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(0,0,0,.42); color: #fff; display: grid; place-items: center; backdrop-filter: blur(4px); transition: transform .12s, background .15s; }
+.fav:hover { transform: scale(1.08); background: rgba(0,0,0,.6); }
+.fav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.fav.on { color: var(--fav); background: rgba(255,255,255,.92); }
+.fav.on svg { fill: currentColor; }
+.badges { position: absolute; left: 8px; bottom: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+.badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.62); color: #fff; backdrop-filter: blur(4px); }
+.badge.bad { background: var(--bad); color: var(--on-status); }
+.play { position: absolute; right: 8px; bottom: 8px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.92); color: #111; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.thumb:hover .play { opacity: 1; }
+.body { padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.name { font-weight: 650; font-size: 14.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.by { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by b { color: var(--ink); font-weight: 600; }
+.facts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lic { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--ink); white-space: nowrap; }
+.lic-cc0 { background: var(--lic-cc0); color: var(--lic-cc0-ink); }
+.lic-by { background: var(--lic-by); color: var(--lic-by-ink); }
+.tris { color: var(--muted); font-size: 12px; margin-left: auto; white-space: nowrap; }
+.reason { font-size: 12.5px; color: color-mix(in srgb, var(--ink) 82%, var(--muted)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.from { font-size: 11.5px; color: var(--muted); }
+.foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.foot .grow { flex: 1; }
+.iconbtn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; text-decoration: none; }
+.iconbtn:hover { border-color: var(--accent); color: var(--accent); }
+.iconbtn svg, .judge svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pick { font-size: 12.5px; display: inline-flex; gap: 5px; align-items: center; cursor: pointer; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; user-select: none; }
+.pick:has(input:checked) { border-color: var(--accent); color: var(--accent); }
+.pick input { margin: 0; accent-color: var(--accent); }
+dialog { border: 0; border-radius: 12px; padding: 0; width: min(960px, 94vw); background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog iframe { width: 100%; aspect-ratio: 16/10; border: 0; display: block; }
+dialog .bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+.err { color: var(--bad); font-weight: 600; }
+.judge { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.judge button { width: 28px; height: 28px; display: grid; place-items: center; background: transparent; color: var(--muted); border: 0; cursor: pointer; }
+.judge button + button { border-left: 1px solid var(--line); }
+.judge button:hover { color: var(--ink); }
+.judge button[data-judge=good].on { background: var(--good); color: var(--on-status); }
+.judge button[data-judge=bad].on { background: var(--bad); color: var(--on-status); }
+@media (max-width: 800px) {
+  .layout, .layout.noside { grid-template-columns: 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
+  .sizer { display: none; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 16px; justify-content: flex-start; }
+  .rail .iconbtn { width: auto; padding: 0 12px; gap: 8px; display: inline-flex; align-items: center; }
+  .rail .lbl { display: inline; font-size: 13px; font-weight: 600; }
+  main { padding: 16px; }
+  .dpill { left: 16px; right: 16px; width: auto; }
+}
+.anim-btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; height: 30px; padding: 0 12px; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.anim-btn:disabled { opacity: .45; cursor: not-allowed; }
+dialog#anim { width: min(560px, 94vw); }
+.checkrow { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin-top: 4px; }
+.checkrow label { display: flex; gap: 6px; align-items: center; }
+.demobar { display: flex; gap: 10px; align-items: flex-start; background: color-mix(in srgb, var(--mid) 18%, var(--panel)); border: 1px solid color-mix(in srgb, var(--mid) 55%, var(--line));
+  border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+.demobar b { white-space: nowrap; }
+.demotag { background: var(--mid); color: #1d1d1f; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; align-self: center; }
+.badge.demo { background: var(--mid); color: #1d1d1f; }
+.adjust { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.adjust h4 { margin: 0 0 4px; font-size: 13px; }
+#rigedit[hidden] { display: none !important; }
+#rigstage { position: relative; width: 100%; aspect-ratio: 1; background: #fff; border-radius: 10px; overflow: hidden; touch-action: none; }
+#rigstage img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+#loupe { position: fixed; width: 170px; height: 170px; border-radius: 50%; border: 3px solid var(--accent); pointer-events: none; z-index: 60;
+  box-shadow: 0 6px 24px rgba(0,0,0,.35); background: #fff; }
+.mk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid;
+  background: rgba(255,255,255,.35); cursor: grab; box-sizing: border-box; }
+.mk::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: #111; }
+.mk.drag { cursor: grabbing; transform: scale(1.25); }
+.mk span { position: absolute; left: 16px; top: -18px; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: #111;
+  background: rgba(255,255,255,.85); padding: 0 4px; border-radius: 4px; pointer-events: none; }
+.mk.r span { left: auto; right: 16px; }
+.mk.bad { box-shadow: 0 0 0 3px #fa5252, 0 0 10px 3px rgba(250, 82, 82, .8); }
+.mk.bad span { background: #fa5252; color: #fff; }
+#fingeredit { display: flex; flex-direction: column; gap: 10px; }
+.fgstages { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.fgstage { position: relative; border-radius: 8px; overflow: hidden; background: var(--chip); touch-action: none; }
+.fgstage img { width: 100%; display: block; user-select: none; }
+.fgstage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fgstage svg { touch-action: none; }
+.fgstage circle { stroke: #111; stroke-width: 1.5; pointer-events: none; }
+.fgstage::after { content: attr(data-label); position: absolute; left: 8px; top: 6px; font-size: 11px; font-weight: 700; color: #333;
+  background: rgba(255,255,255,.8); padding: 1px 6px; border-radius: 5px; pointer-events: none; }
+.fgstage polyline { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+#fgwarn { margin: 0; padding-left: 18px; color: var(--bad); font-size: 12.5px; }
+#fingeredit.none .fgstages { opacity: .35; pointer-events: none; }
+#rigwarn { margin: 0; padding-left: 18px; color: var(--bad); font-size: 12.5px; }
+.riglegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; }
+.riglegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid; margin-right: 4px; vertical-align: -1px; }
+.rigbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+#anim .pad { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+#anim .presets { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+#anim .presets label { display: flex; gap: 6px; align-items: center; }
+.clipgroups { display: flex; flex-direction: column; gap: 6px; }
+.clipgroups .clipgroup { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; font-size: 13px; }
+.clipgroups .clipgroup > .hint { padding-top: 2px; }
+.clipgroups .clipgroup > div { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.clipgroups label { display: flex; gap: 6px; align-items: center; }
+#clipedit { display: flex; flex-direction: column; gap: 10px; }
+.drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(520px, 100vw); background: var(--panel); border-left: 1px solid var(--line);
+  transform: translateX(105%); transition: transform .25s ease; z-index: 50; display: flex; flex-direction: column; box-shadow: -8px 0 28px rgba(0,0,0,.25); }
+.drawer.open { transform: none; }
+/* Minimised job: an inverse-coloured bar so it stands out from the page; its state (running, ready, needs you,
+   failed) shows as an icon, a word and, once the job ends, a notification dot. */
+.dpill { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(440px, calc(100vw - 32px)); display: flex; gap: 10px; align-items: center;
+  background: var(--inv); color: var(--inv-ink); border-radius: 14px; padding: 10px 10px 10px 12px; cursor: pointer;
+  box-shadow: 0 10px 32px rgba(0,0,0,.35), 0 0 0 1px var(--inv-line); --st: var(--inv-accent); }
+.dpill[data-state=done] { --st: var(--inv-good); }
+.dpill[data-state=needs] { --st: var(--inv-mid); }
+.dpill[data-state=error] { --st: var(--inv-bad); }
+.dpill .si { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--st) 22%, transparent); color: var(--st); }
+.dpill .si svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dpill[data-state=running] .si svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.dpill .t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.35; }
+.dpill .t b, .dpill .t span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dpill .t span { color: var(--inv-muted); }
+.dpill .t em { font-style: normal; font-weight: 700; color: var(--st); margin-right: 6px; }
+.dpill .open { flex: none; border: 0; border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
+  background: var(--st); color: var(--inv); }
+.dpill .nb { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--st); border: 2.5px solid var(--bg); display: none; }
+.dpill[data-unseen] .nb { display: block; animation: ping 1.6s ease-out 3; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--st) 70%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+@media (prefers-reduced-motion: reduce) { .dpill .si svg, .dpill .nb { animation: none !important; } }
+body:has(#dpill:not([hidden])) main { padding-bottom: 96px; }
+@media (max-width: 920px) { body:has(#dpill:not([hidden])) .toasts { bottom: 86px; } }
+.drawer header { padding: 12px 16px; justify-content: space-between; align-items: center; }
+.drawer header .iconbtn { width: 34px; height: 34px; }
+.drawer header .iconbtn svg { width: 17px; height: 17px; }
+.drawer .dbody { padding: 12px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+#stage { width: 100%; aspect-ratio: 1; background: var(--chip); border-radius: 10px; overflow: hidden; position: relative; }
+#stage canvas { display: block; width: 100% !important; height: 100% !important; }
+.clips { display: flex; flex-wrap: wrap; gap: 6px; }
+.clips button { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.clips button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.vctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><h1>StyleMatch Lite</h1><span class="demotag" id="demotag" hidden title="Demo mode: recorded results, bundled characters, no Claude calls">DEMO</span><span>Find free, commercial-use 3D models in your art style, and animate characters, for game prototyping</span></header>
+<div class="layout" id="layout">
+<aside id="side"><div class="sizer" id="sizer" title="Drag to resize"></div>
+  <div class="sidehead"><b>Search</b>
+    <button class="iconbtn" id="sidetoggle" aria-controls="side" aria-expanded="true" aria-label="Hide search panel" title="Hide search panel">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 9l-3 3 3 3"/></svg></button></div>
+  <div>
+    <label class="f" for="desc">Art style <span class="hint">describe it, add references, or both</span></label>
+    <textarea id="desc" placeholder="e.g. chunky low-poly, flat vertex colours, soft pastel palette, no textures, rounded toy-like proportions"></textarea>
+  </div>
+  <div>
+    <div class="drop" id="drop">Drop reference images here or click to add (up to 6)</div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div class="refs" id="refs"></div>
+  </div>
+  <div>
+    <label class="f" for="subject">What assets? <span class="hint">optional</span></label>
+    <input type="text" id="subject" placeholder="e.g. trees and rocks, treasure chest, fantasy props">
+  </div>
+  <div class="checks">
+    <label class="f">Sources</label>
+    <label><input type="checkbox" data-src="sketchfab" checked> <span>Sketchfab <span class="hint">every style</span></span></label>
+    <label><input type="checkbox" data-src="polypizza" checked> <span>Poly Pizza <span class="hint" id="pp-hint">stylized low-poly</span></span></label>
+    <label><input type="checkbox" data-src="polyhaven" checked> <span>Poly Haven <span class="hint">realistic, CC0</span></span></label>
+    <div class="note">Claude skips any source that clearly doesn't fit the style.</div>
+  </div>
+  <div class="checks">
+    <label class="f">Licenses</label>
+    <label><input type="checkbox" value="cc0" checked> <span>CC0 <span class="hint">no credit needed</span></span></label>
+    <label><input type="checkbox" value="by" checked> <span>CC BY <span class="hint">credit the author in-game</span></span></label>
+    <label><input type="checkbox" value="free-st" checked> <span>Sketchfab Free Standard</span></label>
+    <div class="note">Never included: NonCommercial, ShareAlike, NoDerivs, paid and editorial licenses.</div>
+  </div>
+  <div class="row">
+    <div><label class="f" for="faces">Max faces</label><input type="number" id="faces" placeholder="no limit" min="100" step="500"></div>
+    <div><label class="f" for="cands">Models to score</label>
+      <select id="cands"><option>36</option><option selected>72</option><option>120</option></select></div>
+  </div>
+  <label class="checks" style="display:flex;gap:8px"><input type="checkbox" id="deep"> <span>Deeper search <span class="hint">2 result pages per query</span></span></label>
+  <p class="formerr" id="goerr" role="alert" hidden></p>
+  <button class="primary" id="go">Find models</button>
+  <div class="note">Before shipping, open each model page and confirm the license is unchanged, and that it is not fan art of someone else's IP.</div>
+</aside>
+<div class="rail" id="rail"><button class="iconbtn" id="sideshow" aria-controls="side" aria-expanded="false" aria-label="Show search panel" title="Show search panel">
+  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9l3 3-3 3"/></svg><span class="lbl">Search</span></button></div>
+<main>
+  <div class="demobar" id="demobar" role="note" hidden></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="results" class="on" aria-selected="true">Search results</button>
+    <button role="tab" data-tab="favs" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg> Favourites <span class="count" id="favcount">0</span></button>
+  </div>
+  <div id="favbar" class="toolbar" hidden>
+    <span id="favinfo"></span><span class="grow"></span>
+    <button class="ghost" id="favexport">Export favourites (CSV)</button>
+  </div>
+  <div id="log" class="log" hidden></div>
+  <div id="brief"></div>
+  <div id="toolbar" class="toolbar" hidden>
+    <span id="count"></span>
+    <label>Min score <input type="range" id="min" min="0" max="10" value="5"> <b id="minv">5</b></label>
+    <label><input type="checkbox" id="hideip" checked> Hide IP-risk</label>
+    <select id="srcfilter" style="width:auto"><option value="">All sources</option><option value="sketchfab">Sketchfab</option><option value="polypizza">Poly Pizza</option><option value="polyhaven">Poly Haven</option></select>
+    <span class="grow"></span>
+    <button class="ghost" id="export">Export selected (0)</button>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty">Results show up here.</div>
+  <div id="phcredit" class="hint" style="margin-top:16px" hidden>Poly Haven results powered by <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0 assets).</div>
+</main>
+</div>
+<dialog id="viewer"><div class="bar"><b id="vtitle"></b><button class="ghost" onclick="viewer.close()">Close</button></div><iframe id="vframe" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe></dialog>
+
+<dialog id="anim">
+  <div class="bar"><b id="atitle">Animate</b><button class="ghost" onclick="anim.close()">Close</button></div>
+  <div class="pad">
+    <div><label class="f">Animations <span class="hint">hand-made library clips, in place, fitted to your character</span></label>
+      <div class="presets clipgroups" id="aclips"></div></div>
+    <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="amanual"> Place joint markers myself <span class="hint">check the joints before rigging</span></label>
+    <div class="note" id="anote"></div>
+    <p class="formerr" id="aerr" role="alert" hidden></p>
+    <button class="primary" id="astart">Rig and animate</button>
+  </div>
+</dialog>
+
+<div class="dpill" id="dpill" hidden data-state="running" title="Open the animation panel">
+  <span class="si" id="dpillicon" aria-hidden="true"></span>
+  <span class="t"><b id="dpilltitle"></b><span><em id="dpillstate"></em><span id="dpillline"></span></span></span>
+  <button class="open" type="button">Open</button><span class="nb" aria-hidden="true"></span></div>
+<div class="toasts" id="toasts"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<canvas id="loupe" hidden></canvas>
+<aside class="drawer" id="drawer" aria-label="Animation viewer">
+  <header><b id="dtitle">Animation preview</b><span style="display:flex;gap:6px">
+    <button class="iconbtn" id="dmin" aria-label="Minimise" title="Minimise: the job keeps running and a bar at the bottom tells you when it's done">
+      <svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
+    <button class="iconbtn" id="dclose" aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></header>
+  <div class="dbody">
+    <div class="log" id="dlog">Starting…</div>
+    <div id="rigedit" hidden style="display:flex;flex-direction:column;gap:10px">
+      <div class="note" id="rigmsg"></div>
+      <ul id="rigwarn" hidden></ul>
+      <div id="rigstage"><img id="rigimg" alt="Front view of the model" draggable="false"></div>
+      <div class="riglegend" id="riglegend"></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="rigsym" checked> Symmetry (move both sides together)</label>
+        <label style="font-size:13px;display:flex;gap:6px;align-items:center" title="While dragging, show a zoomed view of the spot under the marker"><input type="checkbox" id="rigloupe" checked> Magnifier</label>
+      </div>
+      <div class="rigbtns">
+        <button class="primary" id="rigdo">Rig with these markers</button>
+        <button class="ghost" id="rigflip" title="Use when arms or legs come out swapped: the model was uploaded facing away">Turn model 180°</button>
+        <button class="ghost" id="rigcancel">Cancel</button>
+      </div>
+    </div>
+    <div id="fingeredit" hidden>
+      <div class="note">Drag each finger's points onto the middle of the finger: where it leaves the palm, the two
+        joints, and the tip. Top: the back of the hand, seen straight on; bottom: the same hand from the thumb's side
+        (fingers still pointing right), where the thumb and how much each finger bends show best.</div>
+      <ul id="fgwarn" hidden></ul>
+      <div class="fgstages">
+        <div class="fgstage" data-label="Back of the hand"><img id="fgimgA" alt="Back of the hand" draggable="false"><svg id="fgsvgA"></svg></div>
+        <div class="fgstage" data-label="Thumb side"><img id="fgimgB" alt="The hand from the thumb's side" draggable="false"><svg id="fgsvgB"></svg></div>
+      </div>
+      <div class="riglegend" id="fglegend"></div>
+      <label style="font-size:13px;display:flex;gap:6px;align-items:center" title="While dragging, show a zoomed view of the spot under the point"><input type="checkbox" id="fgloupe" checked> Magnifier</label>
+      <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="fgnone"> This hand has no separate fingers <span class="hint">(a mitten, a paw): no finger bones</span></label>
+      <div class="rigbtns">
+        <button class="primary" id="fgdo">Rig with these fingers</button>
+        <button class="ghost" id="fgcancel">Cancel</button>
+      </div>
+    </div>
+    <div id="stage" hidden></div>
+    <div class="clips" id="clips"></div>
+    <div class="adjust" id="clipedit" hidden>
+      <h4>Animations <span class="hint">add or remove clips; the rig is reused (a few seconds, no Claude)</span></h4>
+      <div class="clipgroups" id="cleditlist"></div>
+      <label id="fingerrow" style="font-size:13px;display:flex;gap:6px;align-items:center" hidden><input type="checkbox" id="fingerson"> Animate fingers <span class="hint" id="fingerhint"></span></label>
+      <p class="formerr" id="clerr" role="alert" hidden></p>
+      <div class="rigbtns"><button class="primary" id="clipsdo">Update animations</button><button class="ghost" id="clipscancel">Cancel</button></div>
+    </div>
+    <div class="vctl" id="vctl" hidden>
+      <label>Playback <input type="range" id="speed" min="0.1" max="2" step="0.1" value="1"> <b id="speedv">1.0×</b></label>
+      <label><input type="checkbox" id="skel"> Skeleton</label>
+      <a id="dl" class="ghost" download>Download GLB</a>
+      <button class="ghost" id="editclips" hidden title="Add or remove animations, reusing this rig">Animations…</button>
+      <button class="ghost" id="fixrig" hidden title="Move the joint markers and rig again (every clip is made again)">Fix rig</button>
+      <button class="ghost" id="fixfingers" hidden title="Move the finger joints and rig the hands again">Fix fingers</button>
+    </div>
+  </div>
+</aside>
+
+<script>
+const $ = id => document.getElementById(id);
+const refs = [];
+let results = [];
+const selected = new Set();
+
+// ---- available sources (Poly Pizza needs a key on the server)
+let CONFIG = {};
+fetch('/api/config').then(r => r.json()).then(cfg => {
+  CONFIG = cfg;
+  if (cfg.demo) {
+    const d = cfg.demo, req = d.request || {};
+    $('demotag').hidden = false; document.title = 'StyleMatch Lite (demo)';
+    $('demobar').hidden = false;
+    $('demobar').innerHTML = '<span class="demotag">DEMO</span><span><b>Demo mode.</b> Searches show a recorded real search'
+      + (req.description ? ' (“' + esc(req.description) + '”' + (d.recorded ? ', ' + esc(d.recorded) : '') + ')' : '')
+      + ' and Animate works on the bundled characters (' + esc((d.characters || []).join(', ')) + '), with recorded joint markers. '
+      + 'No Claude calls, no API keys, no cost; Blender does the rigging. Start without <code>--demo</code> for live searches.</span>';
+    $('go').textContent = 'Show demo results';
+  }
+  if (cfg.demo) { /* every source is in the recording */ } else if (!cfg.sources.polypizza) {
+    const cb = document.querySelector('[data-src=polypizza]');
+    cb.checked = false; cb.disabled = true;
+    $('pp-hint').textContent = 'off: set POLYPIZZA_API_KEY on the server';
+  }
+}).catch(() => {});
+
+// ---- reference images (downscaled to 1024px JPEG before upload)
+function addFiles(files) {
+  [...files].filter(f => f.type.startsWith('image/')).forEach(f => {
+    if (refs.length >= 6) return;
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1024 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      refs.push(c.toDataURL('image/jpeg', 0.88));
+      URL.revokeObjectURL(img.src);
+      renderRefs();
+    };
+    img.src = URL.createObjectURL(f);
+  });
+}
+function renderRefs() {
+  $('refs').innerHTML = '';
+  refs.forEach((src, i) => {
+    const d = document.createElement('div');
+    d.innerHTML = `<img src="${src}" alt="reference ${i + 1}"><button title="Remove">×</button>`;
+    d.querySelector('button').onclick = () => { refs.splice(i, 1); renderRefs(); };
+    $('refs').appendChild(d);
+  });
+}
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+document.addEventListener('paste', e => addFiles([...e.clipboardData.items].map(i => i.getAsFile()).filter(Boolean)));
+
+// ---- run
+// A problem with what the user filled in: said next to the button, cleared as soon as they change something.
+function formErr(id, msg) { const el = $(id); el.textContent = msg || ''; el.hidden = !msg; }
+$('side').addEventListener('input', () => formErr('goerr'));
+$('anim').addEventListener('change', () => formErr('aerr'));
+$('clipedit').addEventListener('change', () => formErr('clerr'));
+// Messages that don't belong to a field: errors stay until closed; others go after 10 s.
+function toast(msg, kind = 'error') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  t.innerHTML = '<span></span><button aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+  t.querySelector('span').textContent = msg; t.querySelector('button').onclick = () => t.remove();
+  $('toasts').appendChild(t);
+  if (kind !== 'error') setTimeout(() => t.remove(), 10000);
+}
+$('go').onclick = async () => {
+  formErr('goerr');
+  const description = $('desc').value.trim();
+  if (!description && !refs.length) { formErr('goerr', 'Describe the art style or add at least one reference image.'); $('desc').focus(); return; }
+  const licenses = [...document.querySelectorAll('.checks input[type=checkbox][value]:checked')].map(c => c.value);
+  if (!licenses.length) { formErr('goerr', 'Pick at least one license.'); return; }
+  const srcs = [...document.querySelectorAll('[data-src]:checked')].map(c => c.dataset.src);
+  if (!srcs.length) { formErr('goerr', 'Pick at least one source.'); return; }
+  $('go').disabled = true; $('go').textContent = 'Working…';
+  $('log').hidden = false; $('log').textContent = 'Starting…';
+  $('brief').innerHTML = ''; $('grid').innerHTML = ''; $('toolbar').hidden = true; $('empty').hidden = true;
+  selected.clear(); updateExport();
+  try {
+    const r = await fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      description, subject: $('subject').value, images: refs, licenses, sources: srcs,
+      max_faces: $('faces').value || null, max_candidates: +$('cands').value, deep: $('deep').checked,
+    })});
+    const { id, error } = await r.json();
+    if (error) throw new Error(error);
+    await poll(id);
+  } catch (e) {
+    $('log').innerHTML += `\n<span class="err">${esc(e.message)}</span>`;
+  }
+  $('go').disabled = false; $('go').textContent = CONFIG.demo ? 'Show demo results' : 'Find models';
+};
+
+async function poll(id, onDone = show) {
+  while (true) {
+    await new Promise(r => setTimeout(r, 1200));
+    const s = await (await fetch('/api/jobs/' + id)).json();
+    $('log').textContent = s.log.join('\n');
+    $('log').scrollTop = 1e9;
+    if (s.status === 'error') throw new Error(s.error);
+    if (s.status === 'done') { onDone(s.result); return; }
+  }
+}
+
+// "Score more": the next models of the same search's list, added to the results (no new brief or search).
+let lastSearch = null;
+async function scoreMore() {
+  const btn = $('more'); btn.disabled = true; btn.textContent = 'Scoring…';
+  $('log').hidden = false;
+  try {
+    const r = await fetch('/api/more', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pool_id: lastSearch.pool_id, n: +$('cands').value || 72 }) });
+    const { id, error } = await r.json();
+    if (error) throw new Error(error);
+    await poll(id, res => {
+      const seen = new Set(results.map(c => c.uid));
+      lastSearch = { ...lastSearch, ...res, results: results.concat(res.results.filter(c => !seen.has(c.uid))),
+        shortlisted: lastSearch.shortlisted + res.shortlisted, unscored: (lastSearch.unscored || 0) + (res.unscored || 0),
+        no_thumbnail: (lastSearch.no_thumbnail || 0) + (res.no_thumbnail || 0),
+        ip_flagged: (lastSearch.ip_flagged || 0) + (res.ip_flagged || 0) };
+      lastSearch.results.sort((a, b) => (a.ip_risk - b.ip_risk) || (b.score - a.score) || (b.popularity - a.popularity));
+      show(lastSearch);
+    });
+  } catch (e) { $('log').innerHTML += `\n<span class="err">${esc(e.message)}</span>`; btn.disabled = false; btn.textContent = 'Try again'; }
+}
+
+// ---- results
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function show(res) {
+  lastSearch = res;
+  const b = res.brief;
+  $('brief').innerHTML = `<div class="brief"><h2>${esc(b.style_name)}</h2><div>${esc(b.style_summary)}</div>
+    <div class="chips">${b.traits.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+    <div class="hint" style="margin-top:8px">Searched ${esc(b.sources_searched.join(', '))} for: ${b.queries.map(esc).join(' · ')}</div>
+    <div class="hint">${res.pool_size} models with an allowed license (${Object.entries(res.pool_counts).map(([k, v]) => esc(k) + ' ' + v).join(', ')})</div>
+    <div class="hint">${res.results.length} scored${res.ip_flagged ? ` · ${res.ip_flagged} flagged as possible fan art of someone else's IP (hidden while “Hide IP-risk” is on)` : ' · none flagged as fan art'}</div>
+    ${res.remaining > 0 && res.pool_id ? `<button class="ghost" id="more" style="margin-top:8px">Score ${+$('cands').value || 72} more <span class="hint">(${res.remaining} found models not scored yet)</span></button>` : ''}
+    ${res.unscored || res.no_thumbnail ? `<div class="hint err">${(res.unscored || 0) + (res.no_thumbnail || 0)} of the ${res.shortlisted} shortlisted models are missing: ${res.no_thumbnail || 0} without a thumbnail, ${res.unscored || 0} that Claude couldn't score (run the search again to retry them).</div>` : ''}</div>`;
+  results = res.results;
+  setTab('results');
+  $('toolbar').hidden = false;
+  if ($('more')) $('more').onclick = scoreMore;
+  render();
+}
+function render() {
+  if (tab === 'favs') { renderFavs(); return; }
+  const min = +$('min').value, hideIp = $('hideip').checked;
+  $('minv').textContent = min;
+  const src = $('srcfilter').value;
+  const list = results.filter(r => r.score >= min && !(hideIp && r.ip_risk) && (!src || r.source === src));
+  $('phcredit').hidden = !list.some(r => r.source === 'polyhaven');
+  $('count').textContent = `${list.length} of ${results.length} models`;
+  $('empty').hidden = list.length > 0; $('empty').textContent = 'No models at this score. Lower the minimum score.';
+  $('grid').innerHTML = list.map(r => cardHTML(r)).join('');
+}
+
+// ---- result card (search results and favourites)
+const ICON = {
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
+  open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  cube: '<svg viewBox="0 0 24 24"><path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.3 1 2 2.5L12.5 10H19a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4 7c-1.5 0-2.3-1-2-2.5l.5-3.5H5a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 6.2 4H17"/></svg>',
+};
+const LIC = { cc0: ['lic-cc0', 'CC0 · no credit needed'], by: ['lic-by', 'CC BY · credit the author'], 'free-st': ['', 'Free Standard'] };
+function faces(n) { return !n ? '' : (n >= 10000 ? Math.round(n / 1000) + 'k' : n.toLocaleString()) + ' faces'; }
+function isFav(uid) { return favourites.some(f => f.uid === uid); }
+function cardHTML(r, { from = '', judge = true } = {}) {
+  const [licCls, licText] = LIC[r.license] || ['', r.license_label];
+  const fav = isFav(r.uid);
+  const off = why => `<button class="anim-btn" disabled title="${esc(why)}">Animate</button>`;
+  const animate = !r.animatable ? ''
+    : CONFIG.blender === false ? off('Blender was not found: install it in /Applications or set BLENDER_BIN, then restart')
+    : CONFIG.demo && !r.demo_character ? off('Demo mode animates only the bundled demo characters; start without --demo to animate this one')
+    : r.source === 'sketchfab' && !CONFIG.sketchfab_download && !CONFIG.demo ? off('Add SKETCHFAB_API_TOKEN to .env and restart to animate Sketchfab models')
+    : `<button class="anim-btn" data-anim="${r.uid}">Animate</button>`;
+  return `
+    <div class="card ${selected.has(r.uid) ? 'sel' : ''}" data-uid="${r.uid}">
+      <div class="thumb" ${r.embed ? `data-view="${r.uid}" title="Open the 3D preview"` : ''}>
+        <img loading="lazy" src="${esc(r.thumb)}" alt="${esc(r.name)}">
+        <span class="score ${r.score >= 7 ? 's-hi' : r.score >= 4 ? 's-mid' : 's-lo'}" title="Style match">${r.score}<small>/10</small></span>
+        <button class="fav ${fav ? 'on' : ''}" data-fav="${r.uid}" aria-pressed="${fav}" title="${fav ? 'Remove from favourites' : 'Add to favourites'}">${ICON.heart}</button>
+        <div class="badges">${r.ip_risk ? '<span class="badge bad" title="May depict someone else\'s IP: unsafe to ship">Possible fan art</span>' : ''}${r.demo_character ? '<span class="badge demo" title="Bundled with the demo: can be animated in demo mode">Demo character</span>' : ''}${r.animatable ? '<span class="badge" title="A single humanoid: can be rigged and animated">Riggable</span>' : ''}${r.animated ? '<span class="badge" title="Comes with its own animation">Animated</span>' : ''}</div>
+        ${r.embed ? '<span class="play">3D preview</span>' : ''}
+      </div>
+      <div class="body">
+        <div class="name" title="${esc(r.name)}">${esc(r.name)}</div>
+        <div class="by">by <b>${esc(r.author)}</b> · ${esc(r.source_label)}</div>
+        <div class="facts"><span class="lic ${licCls}" title="${esc(r.license_label)}">${esc(licText)}</span><span class="tris">${faces(r.faces)}</span></div>
+        <div class="reason" title="${esc(r.reason)}">${esc(r.reason)}</div>
+        ${from ? `<div class="from">${esc(from)}</div>` : ''}
+      </div>
+      <div class="foot">
+        ${animate}
+        ${r.embed ? `<button class="iconbtn" data-view="${r.uid}" title="3D preview">${ICON.cube}</button>` : ''}
+        <a class="iconbtn" href="${esc(r.url)}" target="_blank" rel="noopener" title="Open on ${esc(r.source_label)}">${ICON.open}</a>
+        <span class="grow"></span>
+        <label class="pick" title="Pick for the CSV export"><input type="checkbox" data-sel="${r.uid}" ${selected.has(r.uid) ? 'checked' : ''}> Pick</label>
+        ${judge && lastSearch && lastSearch.pool_id ? `<span class="judge" title="Does it match the style? Saved to measure the scoring">
+          <button class="${r.verdict === 'good' ? 'on' : ''}" data-judge="good" data-uid="${r.uid}" title="Good match">${ICON.up}</button><button class="${r.verdict === 'bad' ? 'on' : ''}" data-judge="bad" data-uid="${r.uid}" title="Bad match">${ICON.down}</button></span>` : ''}
+      </div>
+    </div>`;
+}
+// ---- favourites (kept on the server in favourites.json, across searches and restarts)
+let tab = 'results';
+async function saveFavourite(body) {
+  const r = await fetch('/api/favourites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (j.error) throw new Error(j.error);
+  favourites = j.favourites; updateFavCount();
+}
+async function toggleFavourite(uid) {
+  const r = findModel(uid), on = isFav(uid);
+  try {
+    await saveFavourite(on ? { action: 'remove', uid } : { action: 'add', model: r, style: lastSearch ? lastSearch.brief.style_name : '' });
+  } catch (e) { toast('Could not save the favourite: ' + e.message); return; }
+  if (tab === 'favs') { renderFavs(); return; }
+  document.querySelectorAll(`[data-fav="${CSS.escape(uid)}"]`).forEach(b => {
+    const now = isFav(uid); b.classList.toggle('on', now); b.setAttribute('aria-pressed', now);
+    b.title = now ? 'Remove from favourites' : 'Add to favourites';
+  });
+}
+function updateFavCount() { $('favcount').textContent = favourites.length; }
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tabs [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+  const fav = t === 'favs';
+  $('favbar').hidden = !fav;
+  $('brief').hidden = fav; $('log').hidden = fav || !$('log').textContent;
+  $('toolbar').hidden = fav || !results.length;
+  if (fav) renderFavs();
+  else if (results.length) render();
+  else { $('grid').innerHTML = ''; $('empty').hidden = false; $('empty').textContent = 'Results show up here.'; }
+}
+function renderFavs() {
+  $('favinfo').textContent = favourites.length ? `${favourites.length} favourite model${favourites.length === 1 ? '' : 's'}` : '';
+  $('favexport').hidden = !favourites.length;
+  $('phcredit').hidden = !favourites.some(r => r.source === 'polyhaven');
+  $('empty').hidden = favourites.length > 0;
+  $('empty').textContent = 'No favourites yet. Press the heart on a model to keep it here, across searches.';
+  $('grid').innerHTML = favourites.map(r => cardHTML(r, { judge: false,
+    from: (r.style ? `From “${r.style}”` : 'Saved') + (r.added ? ` · ${r.added.slice(0, 10)}` : '') })).join('');
+}
+document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('favexport').onclick = () => exportCSV(favourites, 'stylematch-favourites.csv');
+fetch('/api/favourites').then(r => r.json()).then(j => { favourites = j.favourites || []; updateFavCount(); if (results.length) render(); }).catch(() => {});
+function findModel(uid) { return results.find(x => x.uid === uid) || favourites.find(x => x.uid === uid); }
+let favourites = [];
+$('grid').onclick = e => {
+  const f = e.target.closest('[data-fav]');
+  if (f) { e.stopPropagation(); toggleFavourite(f.dataset.fav); return; }
+  const j = e.target.closest('[data-judge]');
+  if (j) {
+    const r = findModel(j.dataset.uid);
+    r.verdict = r.verdict === j.dataset.judge ? null : j.dataset.judge;
+    fetch('/api/judge', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pool_id: lastSearch && lastSearch.pool_id, uid: r.uid, verdict: r.verdict }) })
+      .then(x => x.json()).then(x => { if (x.error) toast('Could not save your verdict: ' + x.error); });
+    j.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.judge === r.verdict));
+    return;
+  }
+  const a = e.target.closest('[data-anim]');
+  if (a) { openAnimate(findModel(a.dataset.anim)); return; }
+  const v = e.target.closest('[data-view]');
+  if (v) {
+    e.preventDefault();
+    const r = findModel(v.dataset.view);
+    $('vtitle').textContent = r.name;
+    $('vframe').src = r.embed + '?autostart=1&ui_infos=0&ui_watermark=0';
+    $('viewer').showModal();
+  }
+};
+$('grid').onchange = e => {
+  const uid = e.target.dataset.sel; if (!uid) return;
+  e.target.checked ? selected.add(uid) : selected.delete(uid);
+  e.target.closest('.card').classList.toggle('sel', e.target.checked);
+  updateExport();
+};
+$('viewer').addEventListener('close', () => { $('vframe').src = 'about:blank'; });
+$('min').oninput = render; $('hideip').onchange = render; $('srcfilter').onchange = render;
+
+function updateExport() { $('export').textContent = `Export selected (${selected.size})`; }
+$('export').onclick = () => {
+  const picks = [...selected].map(findModel).filter(Boolean);
+  if (!picks.length) { toast('Tick “Pick” on the models you want to export first.', 'info'); return; }
+  exportCSV(picks, 'stylematch-picks.csv');
+};
+function exportCSV(picks, filename) {
+  const rows = [['name', 'source', 'author', 'license', 'credit_required', 'faces', 'score', 'url', 'credit_line']]
+    .concat(picks.map(r => [r.name, r.source_label, r.author, r.license_label, r.attribution_required ? 'yes' : 'no', r.faces ?? '', r.score, r.url, r.credit]));
+  const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = filename;
+  a.click();
+}
+
+// ---- animation picker
+let animTarget = null;
+// The page is read from disk on every load, the server's code only when it starts: an older server still running
+// sends no clip list. Say so instead of showing an empty list.
+const NO_CLIP_LIST = 'The server didn\'t send the animation list: an older server is probably still running. Restart it with ./run.sh and reload this page.';
+// Grouped clip checkboxes from the server's clip table (assets/animations/clips.json).
+function renderClipGroups(el, checked, attr) {
+  const menu = CONFIG.clips || { clips: [], default: [] };
+  const groups = [...new Set(menu.clips.map(c => c.group))];
+  el.innerHTML = !menu.clips.length ? '<div class="err">' + NO_CLIP_LIST + '</div>' : groups.map(g => '<div class="clipgroup"><span class="hint">' + esc(g) + '</span><div>'
+    + menu.clips.filter(c => c.group === g).map(c => '<label><input type="checkbox" data-' + attr + '="' + esc(c.id) + '" '
+      + (checked.includes(c.id) ? 'checked' : '') + '> ' + esc(c.id.replace(/_/g, ' ')) + '</label>').join('')
+    + '</div></div>').join('');
+}
+function openAnimate(r) {
+  animTarget = r; formErr('aerr');
+  $('atitle').textContent = 'Animate “' + r.name + '”';
+  renderClipGroups($('aclips'), (CONFIG.clips || {}).default || [], 'aclip');
+  $('anote').innerHTML = CONFIG.demo
+    ? '<b>Demo mode:</b> rigs this bundled character in Blender with a <b>Rigify</b>-based skeleton on joint markers and finger marks recorded from a live run (no Claude call), then retargets hand-made animations (Quaternius, CC0) onto it.'
+    : 'Rigs in Blender with a <b>Rigify</b>-based skeleton on joints Claude places (body and fingers), then retargets hand-made animations (Quaternius, CC0) onto your character.';
+  anim.showModal();
+}
+
+// ---- running server jobs
+// Every job of the animation panel goes through here, so the minimised bar always knows its state.
+async function runJob(url, body) {
+  jobState('running');
+  let s;
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const { id, error } = await r.json(); if (error) throw new Error(error);
+    while (true) {
+      await new Promise(res => setTimeout(res, 1500));
+      s = await (await fetch('/api/jobs/' + id)).json();
+      $('dlog').textContent = s.log.join('\n'); $('dlog').scrollTop = 1e9;
+      if (s.status === 'done' || s.status === 'error') break;
+    }
+  } catch (e) { jobState('error', e.message); throw e; }
+  if (s.status === 'done') { jobState(s.result && s.result.needs_markers ? 'needs' : 'done'); return s.result; }
+  jobState('error', s.error);
+  throw new Error(s.error);
+}
+
+let current = null;  // { work_id, clips }
+$('astart').onclick = async () => {
+  if (!document.querySelector('[data-aclip]')) { formErr('aerr', NO_CLIP_LIST); return; }
+  const clips = [...document.querySelectorAll('[data-aclip]:checked')].map(c => c.dataset.aclip);
+  if (!clips.length) { formErr('aerr', 'Pick at least one animation.'); return; }
+  anim.close(); openDrawer(animTarget.name);
+  try {
+    const res = await runJob('/api/animate', { candidate: animTarget, clips, manual_markers: $('amanual').checked });
+    handleAnimResult(res);
+  } catch (e) { $('dlog').innerHTML += '\n<span class="err">' + esc(e.message) + '</span>'; }
+};
+
+// ---- results, manual rig editor, Fix rig
+function handleAnimResult(res, selectIndex = 0) {
+  if (res.needs_markers) { showRigEditor(res); return; }
+  $('rigedit').hidden = true;
+  current = { work_id: res.work_id, clips: res.clips, can_fix_rig: !!res.can_fix_rig,
+    clip_ids: res.clip_ids || [], fingers: res.fingers || '', fingers_choice: res.fingers_choice || 'auto' };
+  $('fixrig').hidden = !current.can_fix_rig;
+  current.glb_url = res.glb_url; current.finger_marks = !!res.finger_marks; $('fixfingers').hidden = !current.finger_marks; $('fingeredit').hidden = true;
+  $('editclips').hidden = false; $('clipedit').hidden = true;
+  window.showAnimated(res.glb_url, selectIndex);
+}
+
+// Marker key -> [colour, label, legend group]: the 15 joint markers of rigmarkers.py.
+const MK = { chin: ['#15aabf', 'Chin', 'Chin'], neck: ['#4c6ef5', 'Neck', 'Neck'],
+  lshoulder: ['#be4bdb', 'L shoulder', 'Shoulders'], rshoulder: ['#be4bdb', 'R shoulder', 'Shoulders'],
+  lelbow: ['#f59f00', 'L elbow', 'Elbows'], relbow: ['#f59f00', 'R elbow', 'Elbows'],
+  larm: ['#82c91e', 'L wrist', 'Wrists'], rarm: ['#82c91e', 'R wrist', 'Wrists'],
+  lhip: ['#12b886', 'L hip', 'Hips'], rhip: ['#12b886', 'R hip', 'Hips'],
+  lknee: ['#fd7e14', 'L knee', 'Knees'], rknee: ['#fd7e14', 'R knee', 'Knees'],
+  lankle: ['#fa5252', 'L ankle', 'Ankles'], rankle: ['#fa5252', 'R ankle', 'Ankles'],
+  groin: ['#e64980', 'Groin', 'Groin'] };
+const CENTRE = new Set(['chin', 'neck', 'groin']);
+const PARTNER = {};
+Object.keys(MK).forEach(k => { if (/^[lr](shoulder|elbow|arm|hip|knee|ankle)$/.test(k)) PARTNER[k] = (k[0] === 'l' ? 'r' : 'l') + k.slice(1); });
+let rig = null;  // { work_id, mode, size, markers }
+
+function showRigEditor(res) {
+  rig = { work_id: res.work_id, mode: res.mode || 'continue', size: res.size_px || 768, markers: JSON.parse(JSON.stringify(res.markers || {})),
+    warnings: res.warnings || [], confirm: false };
+  $('stage').hidden = true; $('vctl').hidden = true; $('clips').innerHTML = '';
+  $('rigedit').hidden = false;
+  $('rigmsg').textContent = res.message || '';
+  $('rigimg').src = res.preview_url;
+  const st = $('rigstage');
+  st.querySelectorAll('.mk').forEach(m => m.remove());
+  const keys = (res.marker_keys || Object.keys(MK)).filter(k => MK[k]);
+  const groups = [...new Map(keys.map(k => [MK[k][2], MK[k][0]])).entries()];
+  $('riglegend').innerHTML = groups.map(([g, c]) => '<span><i style="border-color:' + c + '"></i>' + g + '</span>').join('')
+    + '<span class="hint">The character\'s left (L) is on the image\'s right.</span>';
+  keys.forEach(k => {
+    if (!rig.markers[k]) rig.markers[k] = { x: rig.size / 2, y: rig.size / 2 };
+    const el = document.createElement('div');
+    el.className = 'mk' + (PARTNER[k] && k[0] === 'r' ? ' r' : ''); el.dataset.k = k; el.style.borderColor = MK[k][0];
+    el.innerHTML = '<span>' + MK[k][1] + '</span>';
+    el.onpointerdown = ev => startDrag(ev, k, el);
+    st.appendChild(el);
+  });
+  placeMarkers();
+  showRigWarnings();
+  // Not forced open: if the panel is minimised or closed, the bar at the bottom says "Needs you" instead.
+  $('rigedit').scrollIntoView({ block: 'nearest' });
+}
+// Doubtful markers from the server's check (rigmarkers.check): red, listed, and "Rig anyway" until one moves.
+function showRigWarnings() {
+  const bad = new Set(rig.warnings.flatMap(w => w.keys));
+  $('rigstage').querySelectorAll('.mk').forEach(el => el.classList.toggle('bad', bad.has(el.dataset.k)));
+  $('rigwarn').hidden = !rig.warnings.length;
+  $('rigwarn').innerHTML = rig.warnings.map(w => '<li>' + esc(w.message) + '</li>').join('');
+  rig.confirm = rig.warnings.length > 0;
+  $('rigdo').textContent = rig.confirm ? 'Rig anyway' : 'Rig with these markers';
+}
+function placeMarkers() {
+  $('rigstage').querySelectorAll('.mk').forEach(el => {
+    const m = rig.markers[el.dataset.k];
+    el.style.left = (m.x / rig.size * 100) + '%';
+    el.style.top = (m.y / rig.size * 100) + '%';
+  });
+}
+function startDrag(ev, k, el) {
+  ev.preventDefault();
+  el.setPointerCapture(ev.pointerId);
+  el.classList.add('drag');
+  const rect = $('rigstage').getBoundingClientRect();
+  const move = e => {
+    const x = Math.max(1, Math.min(rig.size - 1, (e.clientX - rect.left) / rect.width * rig.size));
+    const y = Math.max(1, Math.min(rig.size - 1, (e.clientY - rect.top) / rect.height * rig.size));
+    const sym = $('rigsym').checked;
+    rig.markers[k] = { x: sym && CENTRE.has(k) ? rig.size / 2 : x, y };
+    if (sym && PARTNER[k]) rig.markers[PARTNER[k]] = { x: rig.size - x, y };
+    placeMarkers();
+    drawLoupe(e, rig.markers[k], k);
+  };
+  const up = () => {
+    $('loupe').hidden = true;
+    el.classList.remove('drag'); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up);
+    if (rig.warnings.length) { rig.warnings = []; showRigWarnings(); }  // moved: check again on the next rig
+  };
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  drawLoupe(ev, rig.markers[k], k);
+}
+// Magnifier: the render around the marker at 3x, beside the pointer, with a crosshair on the marker's spot
+// (where the joint goes). Off with the "Magnifier" box (remembered in this browser).
+function drawLoupe(e, m, k) {
+  loupe(e, $('rigimg'), rig.size, m.x, m.y, MK[k] ? MK[k][0] : '#e03131');
+}
+// The magnifier itself: `img` around (x, y) (in a `size`-wide frame of it), 3x the size it's shown at, with a
+// crosshair on the spot; `overlay(ctx, map)` draws extra lines, map turning frame coordinates into the loupe's.
+function loupe(e, img, size, x, y, color, overlay, label) {
+  const c = $('loupe');
+  if (!$('rigloupe').checked || !img.naturalWidth) { c.hidden = true; return; }
+  const S = 170, zoom = 3, ctx = c.getContext('2d');
+  c.width = c.height = S * devicePixelRatio; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const f = img.naturalWidth / size, src = S / zoom * (img.naturalWidth / img.getBoundingClientRect().width);
+  const sx = x * f - src / 2, sy = y * f - src / 2;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, sx, sy, src, src, 0, 0, S, S);
+  if (overlay) { ctx.save(); overlay(ctx, (px, py) => [(px * f - sx) / src * S, (py * f - sy) / src * S]); ctx.restore(); }
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(S / 2, 0); ctx.lineTo(S / 2, S / 2 - 9); ctx.moveTo(S / 2, S / 2 + 9); ctx.lineTo(S / 2, S);
+  ctx.moveTo(0, S / 2); ctx.lineTo(S / 2 - 9, S / 2); ctx.moveTo(S / 2 + 9, S / 2); ctx.lineTo(S, S / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(S / 2, S / 2, 6, 0, Math.PI * 2); ctx.stroke();
+  if (label) {
+    ctx.font = '600 11px -apple-system, sans-serif'; const w = ctx.measureText(label).width + 12;
+    ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(S / 2 - w / 2, S - 26, w, 18);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, S / 2, S - 13);
+  }
+  // Beside the pointer, flipped to the other side near the window's edges.
+  const left = e.clientX + 24 + S > innerWidth ? e.clientX - 24 - S : e.clientX + 24;
+  const top = Math.max(8, Math.min(innerHeight - S - 8, e.clientY - S - 24 < 0 ? e.clientY + 24 : e.clientY - S - 24));
+  c.style.left = left + 'px'; c.style.top = top + 'px'; c.hidden = false;
+}
+async function rigAction(action) {
+  if (!rig) return;
+  const btns = ['rigdo', 'rigflip', 'rigcancel'].map($);
+  btns.forEach(b => b.disabled = true);
+  try {
+    const res = await runJob('/api/rig_manual', { work_id: rig.work_id, action, mode: rig.mode, markers: rig.markers, confirm: action === 'rig' && rig.confirm });
+    handleAnimResult(res, 0);
+  } catch (e) { $('dlog').innerHTML += '\n<span class="err">' + esc(e.message) + '</span>'; }
+  btns.forEach(b => b.disabled = false);
+}
+$('rigdo').onclick = () => rigAction('rig');
+$('rigflip').onclick = () => rigAction('flip');
+$('rigcancel').onclick = () => {
+  $('rigedit').hidden = true;
+  if (current && rig && rig.mode === 'fix') { $('stage').hidden = false; $('vctl').hidden = false; }
+};
+$('editclips').onclick = () => {
+  renderClipGroups($('cleditlist'), current.clip_ids, 'eclip');
+  // Fingers: on when the finger rig passed its check; off by hand, or rejected (with the reason).
+  const f = current.fingers, byHand = current.fingers_choice === 'off';
+  const rejected = f.startsWith('off') && !byHand;
+  $('fingerrow').hidden = !f || f === 'no finger bones';
+  $('fingerson').checked = f.startsWith('on');
+  $('fingerson').disabled = rejected;
+  $('fingerhint').textContent = rejected ? '(' + f.replace(/^off: /, '') + ')' : byHand ? '(turned off here)' : '(close into a fist, grip, point…)';
+  $('clipedit').hidden = false; $('clipedit').scrollIntoView({ block: 'nearest' });
+};
+$('clipscancel').onclick = () => { $('clipedit').hidden = true; };
+$('clipsdo').onclick = async () => {
+  const ids = [...document.querySelectorAll('[data-eclip]:checked')].map(c => c.dataset.eclip);
+  if (!ids.length) { formErr('clerr', 'Pick at least one animation.'); return; }
+  $('clipsdo').disabled = true; $('clipsdo').textContent = 'Updating…';
+  try {
+    const res = await runJob('/api/clips', { work_id: current.work_id, clips: ids,
+      fingers: $('fingerrow').hidden || $('fingerson').disabled ? undefined : ($('fingerson').checked ? 'auto' : 'off') });
+    handleAnimResult(res);
+  } catch (e) { $('dlog').innerHTML += '\n<span class="err">' + esc(e.message) + '</span>'; }
+  $('clipsdo').disabled = false; $('clipsdo').textContent = 'Update animations';
+};
+// ---- finger editor: Claude's finger marks on the two hand close-ups, draggable
+const FG_COLORS = { thumb: '#e03131', index: '#f08c00', middle: '#2f9e44', ring: '#1c7ed6', pinky: '#9c36b5' };
+let fg = null;  // { work_id, size, chains: [{ name, view: 'A'|'B', pts: [[x, y] x4] }] }
+function drawFingers() {
+  const r = fg.size * 0.014;
+  for (const v of ['A', 'B']) {
+    const svg = $('fgsvg' + v);
+    svg.setAttribute('viewBox', `0 0 ${fg.size} ${fg.size}`);
+    svg.innerHTML = fg.chains.map((c, ci) => c.view !== v ? '' :
+      `<polyline points="${c.pts.map(p => p.join(',')).join(' ')}" stroke="${FG_COLORS[c.name]}" stroke-width="${fg.size * 0.006}"/>` +
+      c.pts.map((p, pi) => { const on = [ci, pi].join() === (fg.active ? fg.active.join() : fg.hover);
+        return `<circle data-c="${ci}" data-p="${pi}" cx="${p[0]}" cy="${p[1]}" r="${(pi === 3 ? r * 0.8 : r) * (on ? 1.35 : 1)}" fill="${FG_COLORS[c.name]}"${on ? ` stroke="#fff" stroke-width="${r * 0.45}"` : ''}/>`; }).join('')).join('');
+  }
+}
+const FG_POINT = ['knuckle', 'joint 1', 'joint 2', 'tip'];
+function fgAt(svg, e) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+// Grab the point nearest the pointer (within a finger's width, so small dots are easy to catch), keep the offset
+// between the pointer and the point so it doesn't jump under the cursor, and show the magnifier while dragging.
+function fgDrag(ev) {
+  const svg = ev.currentTarget, v = svg.id.slice(-1), q = fgAt(svg, ev);
+  let best = null, bd = (fg.size * 0.045) ** 2;
+  fg.chains.forEach((c, ci) => c.view === v && c.pts.forEach((p, pi) => {
+    const d = (p[0] - q.x) ** 2 + (p[1] - q.y) ** 2; if (d < bd) { bd = d; best = [ci, pi]; } }));
+  if (!best) return;
+  ev.preventDefault();
+  const [ci, i] = best, c = fg.chains[ci], img = $('fgimg' + v);
+  const dx = c.pts[i][0] - q.x, dy = c.pts[i][1] - q.y;
+  svg.setPointerCapture(ev.pointerId);
+  fg.active = best;
+  const show = e => loupe(e, img, fg.size, c.pts[i][0], c.pts[i][1], FG_COLORS[c.name], (ctx, map) => {
+    fg.chains.filter(k => k.view === v).forEach(k => {
+      ctx.strokeStyle = FG_COLORS[k.name]; ctx.lineWidth = 2; ctx.globalAlpha = .85; ctx.beginPath();
+      k.pts.forEach((p, j) => { const [x, y] = map(...p); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      k.pts.forEach((p, j) => { if (k === c && j === i) return; const [x, y] = map(...p);
+        ctx.fillStyle = FG_COLORS[k.name]; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); });
+    });
+  }, `${c.name} · ${FG_POINT[i]}`);
+  const move = e => {
+    const p = fgAt(svg, e);
+    c.pts[i] = [Math.max(0, Math.min(fg.size, p.x + dx)), Math.max(0, Math.min(fg.size, p.y + dy))];
+    drawFingers(); show(e);
+  };
+  const up = () => {
+    fg.active = null; $('loupe').hidden = true; drawFingers();
+    svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up);
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  drawFingers(); show(ev);
+}
+// Hover: the point that a press would grab gets a ring, so it's clear which one moves.
+function fgHover(ev) {
+  if (!fg || fg.active) return;
+  const svg = ev.currentTarget, v = svg.id.slice(-1), q = fgAt(svg, ev);
+  let best = null, bd = (fg.size * 0.045) ** 2;
+  fg.chains.forEach((c, ci) => c.view === v && c.pts.forEach((p, pi) => {
+    const d = (p[0] - q.x) ** 2 + (p[1] - q.y) ** 2; if (d < bd) { bd = d; best = [ci, pi]; } }));
+  const key = best ? best.join() : '';
+  if (key !== (fg.hover || '')) { fg.hover = key; drawFingers(); }
+  svg.style.cursor = best ? 'grab' : 'default';
+}
+['A', 'B'].forEach(v => { const s = $('fgsvg' + v); s.addEventListener('pointermove', fgHover);
+  s.addEventListener('pointerleave', () => { if (fg && fg.hover) { fg.hover = ''; drawFingers(); } }); });
+$('fgsvgA').onpointerdown = fgDrag; $('fgsvgB').onpointerdown = fgDrag;
+$('fgloupe').onchange = () => { $('rigloupe').checked = $('fgloupe').checked; $('rigloupe').onchange(); };
+$('fgnone').onchange = () => $('fingeredit').classList.toggle('none', $('fgnone').checked);
+$('fixfingers').onclick = async () => {
+  try {
+    const res = await (await fetch('/api/fingers?work_id=' + encodeURIComponent(current.work_id))).json();
+    if (res.error) throw new Error(res.error);
+    fg = { work_id: res.work_id, size: res.size_px,
+      chains: res.fingers.map((pts, i) => ({ name: res.names[i], view: 'A', pts })).concat([{ name: 'thumb', view: res.thumb_view, pts: res.thumb }]) };
+    $('fgimgA').src = res.back_url; $('fgimgB').src = res.front_url;
+    $('fgnone').checked = res.kind === 'none'; $('fingeredit').classList.toggle('none', res.kind === 'none');
+    $('fgwarn').hidden = !res.issues.length;
+    $('fgwarn').innerHTML = res.issues.map(([n, why]) => `<li>${esc(n)}: ${esc(why)}</li>`).join('');
+    $('fglegend').innerHTML = fg.chains.map(c => `<span><i style="border-color:${FG_COLORS[c.name]}"></i>${c.name}</span>`).join('')
+      + '<span class="hint">The small dot is the tip.</span>';
+    drawFingers();
+    $('stage').hidden = true; $('vctl').hidden = true; $('clips').innerHTML = ''; $('clipedit').hidden = true;
+    $('fingeredit').hidden = false; $('fingeredit').scrollIntoView({ block: 'nearest' });
+  } catch (e) { $('dlog').innerHTML += '\n<span class="err">' + esc(e.message) + '</span>'; }
+};
+$('fgcancel').onclick = () => { $('fingeredit').hidden = true; $('stage').hidden = false; $('vctl').hidden = false; window.showAnimated(current.glb_url || $('dl').href, 0); };
+$('fgdo').onclick = async () => {
+  const btns = ['fgdo', 'fgcancel'].map($); btns.forEach(b => b.disabled = true);
+  try {
+    const thumb = fg.chains.find(c => c.name === 'thumb');
+    const res = await runJob('/api/rig_fingers', { work_id: fg.work_id, none: $('fgnone').checked,
+      fingers: fg.chains.filter(c => c.name !== 'thumb').map(c => c.pts), thumb: thumb.pts, thumb_view: thumb.view });
+    $('fingeredit').hidden = true;
+    handleAnimResult(res);
+  } catch (e) { $('dlog').innerHTML += '\n<span class="err">' + esc(e.message) + '</span>'; }
+  btns.forEach(b => b.disabled = false);
+};
+$('fixrig').onclick = async () => {
+  if (!current) return;
+  try {
+    const res = await (await fetch('/api/rig_markers?work_id=' + encodeURIComponent(current.work_id))).json();
+    if (res.error) throw new Error(res.error);
+    showRigEditor(res);
+  } catch (e) { $('dlog').innerHTML += '\n<span class="err">' + esc(e.message) + '</span>'; }
+};
+
+function openDrawer(name) {
+  $('rigedit').hidden = true; $('fixrig').hidden = true; $('editclips').hidden = true; $('clipedit').hidden = true;
+  $('fixfingers').hidden = true; $('fingeredit').hidden = true;
+  $('dtitle').textContent = name; $('dlog').textContent = 'Starting…';
+  $('stage').hidden = true; $('vctl').hidden = true; $('clips').innerHTML = '';
+  $('drawer').classList.add('open'); $('dpill').hidden = true; delete $('dpill').dataset.unseen;
+}
+// Minimise: hide the panel (the job keeps running) and leave a bar with its state and latest line to reopen it.
+// Close: hide both; if a job is still running, the bar comes back when it ends so the result isn't missed.
+// A job that ends while the panel isn't open marks the bar with a dot, says so to screen readers, and puts
+// a dot in the tab title if the tab is in the background.
+const drawerOpen = () => $('drawer').classList.contains('open');
+let job = { state: 'idle', error: '' };
+const PILL = {
+  running: ['Working', '<path d="M12 3a9 9 0 1 0 9 9"/>'],
+  done: ['Ready', '<path d="M5 12.5l4.5 4.5L19 7"/>'],
+  needs: ['Needs you', '<path d="M12 7v6M12 17h.01"/>'],
+  error: ['Failed', '<path d="M7 7l10 10M17 7L7 17"/>'],
+};
+const NEEDS_LINE = 'Check the joint markers, then rig';
+function jobState(state, error = '') {
+  job = { state, error };
+  if (state === 'running') { updatePill(); return; }
+  const name = $('dtitle').textContent;
+  if (!drawerOpen()) { $('dpill').hidden = false; $('dpill').dataset.unseen = ''; updatePill(); }
+  $('live').textContent = `${name}: ${PILL[state][0].toLowerCase()}`;
+  if (document.hidden && !document.title.startsWith('● ')) document.title = '● ' + document.title;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = document.title.replace(/^● /, ''); });
+function openFromPill() { $('drawer').classList.add('open'); $('dpill').hidden = true; delete $('dpill').dataset.unseen; if (job.state !== 'running') job.state = 'idle'; }
+$('dclose').onclick = () => { $('drawer').classList.remove('open'); $('dpill').hidden = true; };
+$('dmin').onclick = () => { $('drawer').classList.remove('open'); $('dpill').hidden = false; updatePill(); };
+$('dpill').onclick = openFromPill;
+function updatePill() {
+  const st = job.state === 'idle' ? 'done' : job.state;
+  const lines = $('dlog').textContent.trim().split('\n');
+  $('dpill').dataset.state = st;
+  $('dpillicon').innerHTML = '<svg viewBox="0 0 24 24">' + PILL[st][1] + '</svg>';
+  $('dpilltitle').textContent = $('dtitle').textContent;
+  $('dpillstate').textContent = PILL[st][0];
+  $('dpillline').textContent = st === 'needs' ? NEEDS_LINE : st === 'error' ? (job.error || lines[lines.length - 1] || '') : (lines[lines.length - 1] || '');
+  $('dpill').title = `${PILL[st][0]}: open the animation panel`;
+}
+setInterval(() => { if (!$('dpill').hidden && job.state === 'running') updatePill(); }, 1000);
+
+// Search panel: resize by dragging its edge, hide/show from the header; both remembered in this browser.
+function sidePrefs(save) {
+  try {
+    if (save) localStorage.setItem('sm.side', JSON.stringify(save));
+    return JSON.parse(localStorage.getItem('sm.side') || '{}');
+  } catch { return {}; }
+}
+function applySide(p) {
+  if (p.w) $('layout').style.setProperty('--side-w', p.w + 'px');
+  $('layout').classList.toggle('noside', !!p.hidden);
+  $('sidetoggle').setAttribute('aria-expanded', !p.hidden); $('sideshow').setAttribute('aria-expanded', !p.hidden);
+}
+applySide(sidePrefs());
+function setSide(hidden) {
+  const p = { ...sidePrefs(), hidden }; sidePrefs(p); applySide(p);
+  (hidden ? $('sideshow') : $('sidetoggle')).focus();   // keep the keyboard on the control that undoes it
+}
+$('sidetoggle').onclick = () => setSide(true);
+$('sideshow').onclick = () => setSide(false);
+$('sizer').onpointerdown = ev => {
+  ev.preventDefault(); const z = $('sizer'); z.setPointerCapture(ev.pointerId); z.classList.add('drag');
+  const left = $('side').getBoundingClientRect().left;
+  const move = e => applySide({ w: Math.round(Math.max(240, Math.min(640, e.clientX - left))) });
+  const up = () => {
+    z.classList.remove('drag'); z.removeEventListener('pointermove', move); z.removeEventListener('pointerup', up);
+    sidePrefs({ ...sidePrefs(), w: parseInt(getComputedStyle($('layout')).getPropertyValue('--side-w')) || 340 });
+  };
+  z.addEventListener('pointermove', move); z.addEventListener('pointerup', up);
+};
+try { $('rigloupe').checked = $('fgloupe').checked = localStorage.getItem('sm.loupe') !== 'off'; } catch {}
+$('rigloupe').onchange = () => { $('fgloupe').checked = $('rigloupe').checked; try { localStorage.setItem('sm.loupe', $('rigloupe').checked ? 'on' : 'off'); } catch {} };
+</script>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+let renderer, scene, camera, controls, mixer, model, skeleton, actions = {}, clock = new THREE.Clock();
+function init() {
+  const stage = document.getElementById('stage');
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  stage.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(getComputedStyle(document.body).getPropertyValue('--chip').trim() || '#222');
+  camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+  controls = new OrbitControls(camera, renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 4, 3); scene.add(sun);
+  scene.add(new THREE.GridHelper(6, 24, 0x888888, 0x555555));
+  new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }).observe(stage);
+  renderer.setAnimationLoop(() => { mixer && mixer.update(clock.getDelta()); controls.update(); renderer.render(scene, camera); });
+}
+window.showAnimated = (url, selectIndex = 0) => {
+  document.getElementById('stage').hidden = false;
+  document.getElementById('vctl').hidden = false;
+  if (!renderer) init();
+  if (model) { scene.remove(model); model = null; }
+  if (skeleton) { scene.remove(skeleton); skeleton = null; }
+  new GLTFLoader().load(url, gltf => {
+    model = gltf.scene;
+    scene.add(model);
+    skeleton = new THREE.SkeletonHelper(model); skeleton.visible = document.getElementById('skel').checked; scene.add(skeleton);
+    camera.position.set(0, 1.2, 4.2); controls.target.set(0, 0.95, 0); controls.update();
+    mixer = new THREE.AnimationMixer(model); actions = {};
+    const clipBox = document.getElementById('clips'); clipBox.innerHTML = '';
+    gltf.animations.forEach((clip, i) => {
+      actions[clip.name] = mixer.clipAction(clip);
+      const b = document.createElement('button'); b.textContent = clip.name; b.onclick = () => play(clip.name); clipBox.appendChild(b);
+    });
+    if (gltf.animations.length) { play(gltf.animations[Math.min(selectIndex, gltf.animations.length - 1)].name); mixer.update(0); }
+    else clipBox.innerHTML = '<span class="err">No animations found in the file.</span>';
+    fitModel();
+    const dl = document.getElementById('dl'); dl.href = url; dl.download = 'animated.glb';
+  }, undefined, err => { document.getElementById('dlog').textContent += '\nCould not load the model: ' + err.message; });
+};
+// Measure the posed (skinned) mesh, not the raw geometry, then scale to 1.8 m and stand it on the grid.
+function posedBox() {
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.isSkinnedMesh) o.computeBoundingBox(); else o.geometry.computeBoundingBox();
+    const b = (o.isSkinnedMesh ? o.boundingBox : o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld);
+    box.union(b);
+  });
+  return box;
+}
+function fitModel() {
+  const size = posedBox().getSize(new THREE.Vector3());
+  model.scale.multiplyScalar(1.8 / (size.y || 1));
+  const box = posedBox(), c = box.getCenter(new THREE.Vector3());
+  model.position.x -= c.x; model.position.z -= c.z; model.position.y -= box.min.y;
+}
+function play(name) {
+  Object.values(actions).forEach(a => a.fadeOut(0.2));
+  actions[name].reset().fadeIn(0.2).play();
+  document.querySelectorAll('#clips button').forEach(b => b.classList.toggle('on', b.textContent === name));
+}
+document.getElementById('speed').oninput = e => { mixer && (mixer.timeScale = +e.target.value); document.getElementById('speedv').textContent = (+e.target.value).toFixed(1) + '×'; };
+document.getElementById('skel').onchange = e => { if (skeleton) skeleton.visible = e.target.checked; };
+</script>
+</body>
+</html>
