@@ -12,7 +12,8 @@ blender -b --factory-startup -P rig_blender.py -- <character.fbx> <markers.json>
   blender/hand_view.py): {"names": [...], "fingers": [[point x4], ...], "thumb": [point x4]}, each point
   {"p": [x, y, z] on the camera plane, "v": view direction, "s": view size}. Each joint's depth is found
   along its view ray, inside the finger; three bones per finger (Rigify names: thumb.01-03, f_index.01-03…)
-  are added under each hand, the right hand mirroring the left.
+  are added under each hand, the right hand mirroring the left. Fingers that turn out to be one solid
+  block (no gap between neighbours: a mitten with carved or painted fingers) get no bones ("fused").
 - Writes <out.glb> (skinned mesh + skeleton, no animation; clips.py adds those) and <out>.json.
 """
 
@@ -119,6 +120,20 @@ def lift_chain(bvh, pts, start):
     return best
 
 
+def fused(bvh, placed, names):
+    """Fingers that are one solid block (a mitten whose fingers are only carved or painted on): between
+    neighbouring fingers, halfway along them, there is mesh and no gap. Close-ups can make grooves and texture
+    look like fingers; finger bones in a solid block tear it apart, so such a hand gets none."""
+    def inside(q):
+        loc, nrm, _, _ = bvh.find_nearest(q)
+        return loc is not None and (q - loc).dot(nrm) < 0
+    pairs = [(a, b) for a, b in zip(names, names[1:]) if a in placed and b in placed]
+    if not pairs:
+        return False
+    hits = [inside(placed[a][j].lerp(placed[b][j], t)) for a, b in pairs for j in (1, 2) for t in (0.35, 0.5, 0.65)]
+    return sum(hits) >= 0.8 * len(hits)   # mostly mesh: a stray sample (an inner seam) doesn't decide it
+
+
 finger_report = {}
 if finger_points:
     bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
@@ -131,7 +146,9 @@ if finger_points:
             finger_report[name] = "missed the mesh"
             continue
         placed[name] = js
-    if len(placed) == len(chains):   # all or nothing: a hand with some fingers missing animates badly
+    if len(placed) == len(chains) and fused(bvh, placed, finger_points["names"]):
+        finger_report = {n: "fused" for n in placed}
+    elif len(placed) == len(chains):   # all or nothing: a hand with some fingers missing animates badly
         for side, sx in (("L", 1), ("R", -1)):
             for name, pts in placed.items():
                 mirrored = [Vector((p.x * sx, p.y, p.z)) for p in pts]

@@ -13,6 +13,9 @@
    Copies the downloaded model, its thumbnail and what Claude decided (orientation, joint markers, finger
    marks) to demo/characters/<slug>/. Only use models whose license allows redistribution (CC0 or CC BY,
    credited in demo/CREDITS.md).
+   --dest DIR writes it to a local folder outside the repository instead (for STYLEMATCH_DEMO_EXTRA): the only
+   place a model that may not be redistributed (Sketchfab Free Standard) can go. --no-fingers records the hand
+   as one piece (a mitten), whatever the live run decided.
 """
 
 from __future__ import annotations
@@ -92,15 +95,20 @@ def record_search(a) -> None:
 
 
 def record_character(a) -> None:
-    job = ROOT / "work" / a.work_id
+    import assets
+    job = assets.WORK / a.work_id
     load = lambda n: json.loads((job / n).read_text())  # noqa: E731
     cand, rig = load("request.json")["candidate"], load("rig.json")
     fingers = load("fingers.json") if (job / "fingers.json").exists() else {"kind": "none"}
-    if cand.get("license") not in ("cc0", "by"):
-        raise SystemExit(f"{cand['name']}: license {cand.get('license_label')} can't be bundled.")
-    dest = DEMO / "characters" / a.slug
+    if a.no_fingers:
+        fingers = {"kind": "none", "hand": "mitten", "problem": "fingers are one solid piece (set by hand)"}
+    base = Path(a.dest).resolve() if a.dest else DEMO / "characters"
+    if base.is_relative_to(ROOT) and cand.get("license") not in ("cc0", "by"):
+        raise SystemExit(f"{cand['name']}: license {cand.get('license_label')} can't be bundled; "
+                         "use --dest with a folder outside the repository.")
+    dest = base / a.slug
     dest.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "work" / rig["model"], dest / "model.glb")
+    shutil.copy2(assets.WORK / rig["model"], dest / "model.glb")
     if cand.get("thumb"):
         with urllib.request.urlopen(urllib.request.Request(cand["thumb"], headers={"User-Agent": "StyleMatchLite"}),
                                     timeout=30) as r:
@@ -113,7 +121,7 @@ def record_character(a) -> None:
             "markers_px": rig["markers_px"], "held_px": rig.get("held_px"),
             "fingers": {k: fingers.get(k) for k in ("kind", "px", "issues", "hand", "problem") if k in fingers}}
     (dest / "character.json").write_text(json.dumps(data, indent=1, ensure_ascii=False))
-    print(f"saved demo/characters/{a.slug}: {cand['name']} by {cand.get('author')} ({cand.get('license_label')})")
+    print(f"saved {dest}: {cand['name']} by {cand.get('author')} ({cand.get('license_label')})")
 
 
 def main() -> None:
@@ -128,6 +136,8 @@ def main() -> None:
     c = sub.add_parser("character")
     c.add_argument("work_id")
     c.add_argument("slug")
+    c.add_argument("--dest", help="a local folder outside the repository (for STYLEMATCH_DEMO_EXTRA)")
+    c.add_argument("--no-fingers", action="store_true", help="record the hands as one piece (mittens)")
     a = p.parse_args()
     record_search(a) if a.cmd == "search" else record_character(a)
 

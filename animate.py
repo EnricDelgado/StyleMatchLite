@@ -211,6 +211,9 @@ def blender_rig(fbx: Path, markers: Path, out_glb: Path, log, fingers: tuple[str
             report.setdefault("rigger", "rigify")
             placed = sum(1 for v in (report.get("fingers") or {}).values() if v == "placed")
             log("  rigged ✓" + (f" (with {placed} finger chains per hand)" if placed else ""))
+            if "fused" in (report.get("fingers") or {}).values():
+                log("  the marked fingers are one solid piece (carved or painted on, no gaps between them): "
+                    "rigged without finger bones")
             return report
         except RuntimeError as e:
             reason = str(e).splitlines()[-1] if str(e) else "error"
@@ -281,7 +284,7 @@ def _finish(work_id: str, job_dir: Path, out: Path, rig: dict, turn: int, log) -
 RIG_CACHE = assets.WORK / "blender_rigs.json"
 # Bump when prepare.py, fit_joints.py, rig_blender.py or rigmarkers.py change the rigs they make: older cached
 # rigs are then made again.
-RIG_VERSION = 1
+RIG_VERSION = 2   # 2: hands whose fingers are one solid piece get no finger bones
 
 
 def _remember_rig(cand: dict, work_id: str, rig: dict) -> None:
@@ -382,8 +385,8 @@ def _run_demo(cand: dict, work_id: str, job_dir: Path, wanted: list[str], params
     model = job_dir / "source" / ch["model"].name
     model.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ch["model"], model)
-    log(f"Demo mode: using the bundled copy of “{cand['name']}” ({ch['license']}) and its recorded joint markers; "
-        "no download, no Claude.")
+    log(f"Demo mode: using the {'local' if ch.get('extra') else 'bundled'} copy of “{cand['name']}” ({ch['license']}) "
+        "and its recorded joint markers; no download, no Claude.")
     log("Preparing the model in Blender (clean up, scale, face front)…")
     prep = assets.prepare(model, job_dir, extra_yaw=ch["extra_yaw"], roll=ch["roll"])
     rig = {"prep_dir": work_id, "size_px": prep["preview"]["size_px"], "extra_yaw": ch["extra_yaw"],

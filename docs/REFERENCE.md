@@ -19,6 +19,7 @@ Se leen del entorno o de `.env` (copia `.env.example`; las variables reales mand
 | Variable | Para qué |
 |---|---|
 | `STYLEMATCH_DEMO` | `1` activa el modo demo (lo mismo que `./run.sh --demo` o `python server.py --demo`). |
+| `STYLEMATCH_DEMO_EXTRA` | Opcional, solo en modo demo: carpeta local, fuera del repositorio, con más personajes demo (`<slug>/character.json` + `model.glb`). Sirve para modelos que se pueden usar pero no redistribuir, como los de Sketchfab Free Standard. Se graban con `scripts/record_demo.py character … --dest <carpeta>`. |
 | `POLYPIZZA_API_KEY` | Activa la fuente Poly Pizza (búsqueda y descarga). Gratuita. |
 | `SKETCHFAB_API_TOKEN` | Permite descargar modelos de Sketchfab para animarlos. Gratuito. La búsqueda no lo necesita. |
 | `ANTHROPIC_API_KEY` | Usa la API de Anthropic (de pago, modelo `claude-opus-5-5`) en lugar de la sesión de Claude Code. |
@@ -103,7 +104,9 @@ Todo en Blender sin interfaz (`blender -b --factory-startup -P <script> -- …`)
 5. **Rig** (`blender/rig_blender.py`): ajusta el metarig *Basic Human* de Rigify a las articulaciones (como
    esqueleto de juego: sin control rig, porque los clips están programados), con rolls coherentes; con
    `--finger-points` añade 3 huesos por dedo (`thumb.01–03.L`, `f_index.01–03.L`…, la mano derecha en
-   espejo) en el centro del dedo a lo largo del rayo de cada vista. Pesos automáticos de Blender; si el
+   espejo) en el centro del dedo a lo largo del rayo de cada vista. Si entre dedos vecinos no hay hueco (la
+   malla es un bloque y los dedos solo están tallados o pintados: una manopla), no se añaden (`"fused"`):
+   las vistas de cerca pueden confundir surcos y textura con dedos. Pesos automáticos de Blender; si el
    solver de calor deja vértices sin peso, pesa una copia remallada en vóxeles y transfiere los pesos; lo
    que quede va al hueso más cercano. Si falla con dedos, se repite sin ellos.
 6. **Clips** (`blender/clips.py --library assets/animations/UAL1_Standard.glb`): retargetea la Universal
@@ -149,6 +152,8 @@ importar nada).
   y `STYLEMATCH_BACKEND=api`).
 - Para regenerar los datos: `scripts/record_demo.py search …` (con un servidor real en marcha) y, tras
   animar un personaje CC0 o CC BY en modo real, `scripts/record_demo.py character <work_id> <slug>`.
+  Con `--dest <carpeta>` se guarda fuera del repositorio, para `STYLEMATCH_DEMO_EXTRA`; es la única opción
+  si la licencia no permite redistribuir el modelo. `--no-fingers` graba las manos como manoplas.
 
 ## Política de licencias
 

@@ -8,11 +8,23 @@ waits, add a title card, a card showing the exported CSV, and the closing "Style
 
 It starts its own demo server (./server.py --demo) on --port (8770) with STYLEMATCH_DATA_DIR in a fresh
 temporary folder, so no earlier favourites, rigs or jobs show up, and stops it at the end. Needs Blender (the
-Animate step really rigs the bundled character) and ffmpeg (PATH, or Playwright's copy). No Claude calls.
+Animate step really rigs the character) and ffmpeg (PATH, or Playwright's copy). No Claude calls.
 
-Storyboard: type a style and search -> results with score and reason -> licence filter (search again, CC0 only),
-min-score and source filters -> favourites and CSV export -> Animate the demo character with fingers, its
-progress, the 3D viewer switching clips -> the finger editor (Fix fingers) -> end card.
+The animated character is "Cute Skull Character" (Sketchfab, Free Standard: usable, not redistributable), so it
+is not in the repository: make it once as a local extra demo character, outside the repository, and pass it
+with --extra-characters (the folder is given to the server as STYLEMATCH_DEMO_EXTRA):
+
+    ./run.sh                     # live mode, with SKETCHFAB_API_TOKEN; Animate the skull once from a search
+    STYLEMATCH_DATA_DIR=<that run's data dir> .venv/bin/python scripts/record_demo.py character <work_id> \
+        cute-skull --dest ~/stylematch-extra --no-fingers        # its hands are mittens: no finger bones
+    .venv/bin/python scripts/record_video.py --extra-characters ~/stylematch-extra
+
+--character picks another demo character to animate (e.g. polypizza:TFlEjNafR1, bundled; then the licence step
+keeps CC0 only and the source filter shows Poly Pizza).
+
+Storyboard: type a style and search -> results with score and reason -> licence filter (search again, CC BY
+off), min-score and source filters -> favourites and CSV export -> Animate the character, its progress, the 3D
+viewer switching clips -> the joint editor (Fix rig) -> end card.
 """
 
 from __future__ import annotations
@@ -35,8 +47,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-CHARACTER = "polypizza:TFlEjNafR1"          # Cool Bannana Guy: CC0, two fingers and a thumb per hand
-SECOND_FAV = "polypizza:kKtL4zvS3n"         # Animated Platformer Character (CC0)
+SKULL = "sketchfab:05ce29be779f4f82bd9645ee20ed62b0"   # Cute Skull Character, Yoo Game Art (Free Standard)
+# per character: the second favourite, the licences unticked before searching again, the source filter
+PLANS = {
+    SKULL: {"second": "sketchfab:b020b3f36ca640f788abc539cfef831f", "untick": ["by"], "source": "sketchfab",
+            "caption": "Solo licencias aptas para un juego. Aquí: CC0 y Free Standard"},
+    "polypizza:TFlEjNafR1": {"second": "polypizza:kKtL4zvS3n", "untick": ["by", "free-st"], "source": "polypizza",
+                             "caption": "Solo licencias aptas para un juego. Aquí: solo CC0"},
+}
 STYLE = "chunky low-poly cartoon characters, flat colours, simple rounded shapes, big heads, toy-like proportions"
 SUBJECT = "cartoon characters"
 EXTRA_CLIPS = ["wave", "dance"]             # on top of the default pack (idle, walk, run, jump)
@@ -55,15 +73,15 @@ SCENES = [
     ("search", "Modo demo: una búsqueda real grabada, sin llamadas a Claude", 3.0),
     ("results", ["Cada modelo tiene una puntuación de estilo (0-10) y el motivo",
                  "Autor, licencia y número de caras, con enlace a la fuente"], None),
-    ("licenses", "Solo licencias aptas para un juego. Aquí: solo CC0", 5.0),
+    ("licenses", "", 5.0),                       # caption from PLANS
     ("filters", "Filtra por puntuación mínima y por fuente", None),
     ("favourites", "Guarda favoritos entre búsquedas", None),
     ("export", "Exporta favoritos a CSV, con la línea de créditos", None),
     ("animate", "Animate: elige los clips del personaje", None),
-    ("rigging", "Blender monta el esqueleto Rigify, con dedos, y aplica los clips", "x2"),
+    ("rigging", "Blender monta el esqueleto Rigify y aplica los clips", "x2"),
     ("viewer", ["Visor 3D: cambia entre clips (idle, walk, run, jump, wave, dance)",
                 "Un GLB con todos los clips, listo para el prototipo"], None),
-    ("fingers", "Fix fingers: corrige a mano dónde están los dedos", None),
+    ("fixrig", "Fix rig: arrastra una articulación si no está en su sitio", 9.0),
 ]
 
 CURSOR_JS = r"""
@@ -195,7 +213,8 @@ def wait_search(page):
     page.wait_for_selector("#grid .card", timeout=120_000)
 
 
-def record(url: str, out: Path) -> dict:
+def record(url: str, out: Path, character: str) -> dict:
+    plan = PLANS[character]
     raw = out / "raw"
     shutil.rmtree(raw, ignore_errors=True)
     with sync_playwright() as p:
@@ -243,7 +262,7 @@ def record(url: str, out: Path) -> dict:
 
         # 3) licences: CC0 only, search again
         take.mark("licenses")
-        for v in ("by", "free-st"):
+        for v in plan["untick"]:
             take.to(page.locator(f'#side input[value="{v}"]'))
             take.pause(0.3)
         take.to(page.locator("#go"))
@@ -266,15 +285,21 @@ def record(url: str, out: Path) -> dict:
             take.xy = (x, y)
             take.pause(0.35)
         page.mouse.up()
+        for _ in range(10):                               # the count text beside it can shift the slider while
+            v = int(page.eval_on_selector("#min", "e => e.value"))   # dragging: settle on 6 with the keyboard
+            if v == 6:
+                break
+            page.keyboard.press("ArrowLeft" if v > 6 else "ArrowRight")
+            take.pause(0.25)
         take.pause(1.0)
         take.to(page.locator("#srcfilter"), click=False)
         take.ripple()
-        page.select_option("#srcfilter", "polypizza")
+        page.select_option("#srcfilter", plan["source"])
         take.pause(1.8)
 
         # 5) favourites + CSV
         take.mark("favourites")
-        for uid in (CHARACTER, SECOND_FAV):
+        for uid in (character, plan["second"]):
             card = page.locator(f'#grid .card[data-uid="{uid}"]')
             take.to(card.locator("[data-fav]"))
             take.pause(0.6)
@@ -292,7 +317,7 @@ def record(url: str, out: Path) -> dict:
         take.mark("animate")
         take.to(page.locator('.tabs [data-tab="results"]'))
         take.pause(0.8)
-        card = page.locator(f'#grid .card[data-uid="{CHARACTER}"]')
+        card = page.locator(f'#grid .card[data-uid="{character}"]')
         take.to(card.locator(".name"), click=False)
         take.pause(0.6)
         take.to(card.locator("[data-anim]"))
@@ -335,19 +360,31 @@ def record(url: str, out: Path) -> dict:
                     take.pause(0.8)
         take.pause(0.5)
 
-        # 8) Fix fingers: the editor, closed without saving
-        take.mark("fingers")
-        take.to(page.locator("#fixfingers"))
-        page.wait_for_selector("#fingeredit:not([hidden]) circle", timeout=60_000)
-        take.zoom("#fgimgA", "#fgsvgA")                 # the back-of-the-hand view and its points
+        # 8) Fix rig: the joint editor; one marker dragged a little and back, closed without saving
+        take.mark("fixrig")
+        take.to(page.locator("#fixrig"))
+        page.wait_for_selector("#rigedit:not([hidden]) .mk", timeout=60_000)
+        take.zoom("#rigstage")
         take.pause(1.2)
-        dots = page.locator("#fgsvgA circle")
-        for i in range(min(3, dots.count())):
-            take.to(dots.nth(i), click=False)
-            take.pause(0.7)
-        take.pause(0.8)
-        take.to(page.locator("#fgcancel"))
-        take.pause(1.2)
+        for key, moves in (("lelbow", ((14, 9), (6, 3), (0, 0))), ("rknee", ((-10, 7), (-3, 2), (0, 0)))):
+            mk = page.locator(f'#rigstage .mk[data-k="{key}"]')
+            if not mk.count():
+                continue
+            b = mk.bounding_box()
+            cx, cy = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+            take.glide(cx, cy)
+            page.mouse.down()
+            for dx, dy in moves:                      # the magnifier shows the joint while it moves
+                x0, y0 = take.xy
+                for k in range(1, 13):
+                    page.mouse.move(x0 + (cx + dx - x0) * k / 12, y0 + (cy + dy - y0) * k / 12)
+                    page.wait_for_timeout(30)
+                take.xy = (cx + dx, cy + dy)
+                take.pause(0.4)
+            page.mouse.up()
+            take.pause(0.5)
+        take.to(page.locator("#rigcancel"))
+        take.pause(1.0)
         take.mark("end")
         take.pause(0.3)
 
@@ -357,7 +394,7 @@ def record(url: str, out: Path) -> dict:
         browser.close()
     if errors:
         print("page errors:", errors, file=sys.stderr)
-    m = {"video": str(dst), "marks": take.marks, "csv": csv_text}
+    m = {"video": str(dst), "marks": take.marks, "csv": csv_text, "licenses_caption": plan["caption"]}
     (out / "marks.json").write_text(json.dumps(m, indent=1, ensure_ascii=False))
     return m
 
@@ -503,6 +540,8 @@ def edit(m: dict, out: Path, video: Path) -> float:
     card(seq[0], "StyleMatch Lite", "Modelos 3D en tu estilo, listos para prototipar y animar", 3.5)
     total = 3.5
     for k, (s, text, fit) in enumerate(SCENES, 1):
+        if s == "licenses":
+            text = m.get("licenses_caption", text)
         e = after.get(s)
         if s not in t or e not in t or t[e] <= t[s]:
             continue
@@ -537,8 +576,11 @@ def frames(video: Path, folder: Path, at: dict[str, float]):
 
 # ---------------------------------------------------------------- server
 
-def start_server(port: int, data_dir: Path) -> subprocess.Popen:
+def start_server(port: int, data_dir: Path, extra: str | None) -> subprocess.Popen:
     env = dict(os.environ, PORT=str(port), STYLEMATCH_DATA_DIR=str(data_dir), STYLEMATCH_DEMO="1")
+    env.pop("STYLEMATCH_DEMO_EXTRA", None)
+    if extra:
+        env["STYLEMATCH_DEMO_EXTRA"] = str(Path(extra).expanduser().resolve())
     proc = subprocess.Popen([sys.executable, "-u", str(ROOT / "server.py"), "--demo"], cwd=ROOT, env=env,
                             stdout=open(data_dir / "server.log", "w"), stderr=subprocess.STDOUT)
     for _ in range(100):
@@ -560,6 +602,9 @@ def main():
     ap.add_argument("--frames", default=None, help="folder for a few representative PNG frames "
                                                    "(default: frames/ next to the video)")
     ap.add_argument("--work", default=None, help="working folder for the raw take and parts (default: a temp dir)")
+    ap.add_argument("--character", default=SKULL, choices=sorted(PLANS), help="the demo character to animate")
+    ap.add_argument("--extra-characters", help="local folder of extra demo characters (STYLEMATCH_DEMO_EXTRA); "
+                                               "needed for the skull, which may not be redistributed")
     ap.add_argument("--edit-only", action="store_true", help="re-cut the last take in --work without recording")
     a = ap.parse_args()
     work = Path(a.work or tempfile.mkdtemp(prefix="stylematch-video-"))
@@ -569,9 +614,14 @@ def main():
         m = json.loads((work / "marks.json").read_text())
     else:
         data = Path(tempfile.mkdtemp(prefix="stylematch-demo-data-"))
-        server = start_server(a.port, data)
+        server = start_server(a.port, data, a.extra_characters)
         try:
-            m = record(f"http://localhost:{a.port}", work)
+            cfg = json.load(urllib.request.urlopen(f"http://localhost:{a.port}/api/config", timeout=5))
+            name = next((c["name"] for c in json.load(open(ROOT / "demo" / "search.json"))["summary"]["results"]
+                         if c["uid"] == a.character), a.character)
+            if name not in (cfg.get("demo") or {}).get("characters", []):
+                raise SystemExit(f"{name} isn't a demo character here: pass --extra-characters (see --help)")
+            m = record(f"http://localhost:{a.port}", work, a.character)
         finally:
             server.terminate()
             server.wait(timeout=10)
@@ -589,7 +639,7 @@ def main():
         starts[name] = (acc, d)
         acc += d
     pick = {"01_resultados": ("03a_results", 0.3), "02_csv": ("07z_csv", 0.5), "03_visor": ("10b_viewer", 0.6),
-            "04_fix_fingers": ("11a_fingers", 0.6)}
+            "04_fix_rig": ("11a_fixrig", 0.6)}
     at = {k: starts[v][0] + starts[v][1] * f for k, (v, f) in pick.items() if v in starts}
     frames(video, Path(a.frames) if a.frames else video.parent / "frames", at)
     print(f"VIDEO {video}  ~{total:.0f} s  {video.stat().st_size / 1e6:.1f} MB")

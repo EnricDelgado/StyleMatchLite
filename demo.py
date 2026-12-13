@@ -7,6 +7,10 @@
 Everything else (favourites, CSV export, Good/Bad, Fix rig, Fix fingers, Animations…) works as usual.
 
 scripts/record_demo.py makes these files from live runs.
+
+STYLEMATCH_DEMO_EXTRA (optional) names a local folder with more characters in the same layout (<slug>/
+character.json + model.glb). It is for models that may be used but not redistributed (e.g. Sketchfab Free
+Standard): they stay on this machine, outside the repository, and are never bundled.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 DIR = ROOT / "demo"
 CHAR_DIR = DIR / "characters"
+EXTRA_DIR = Path(os.environ["STYLEMATCH_DEMO_EXTRA"]) if os.environ.get("STYLEMATCH_DEMO_EXTRA") else None
 ON = (os.environ.get("STYLEMATCH_DEMO") or "").strip().lower() in ("1", "true", "yes", "on")
 
 
@@ -34,12 +39,15 @@ def _load(path: Path, default=None):
 def characters() -> dict[str, dict]:
     """uid -> recorded character data, with "model" (Path) and "slug" added."""
     out = {}
-    for f in sorted(CHAR_DIR.glob("*/character.json")):
+    files = sorted(CHAR_DIR.glob("*/character.json")) + (sorted(EXTRA_DIR.glob("*/character.json")) if EXTRA_DIR else [])
+    for f in files:
         data = _load(f)
         model = f.parent / "model.glb"
         if not data or not model.exists():
             continue
-        out[data["candidate"]["uid"]] = {**data, "slug": f.parent.name, "model": model}
+        thumb = next((t.name for t in (f.parent / "thumb.webp", f.parent / "thumb.png") if t.exists()), None)
+        out[data["candidate"]["uid"]] = {**data, "slug": f.parent.name, "model": model, "thumb": thumb,
+                                         "extra": f.parent.parent != CHAR_DIR}
     return out
 
 
@@ -71,8 +79,11 @@ def asset(path: str) -> Path | None:
     if len(parts) != 3 or parts[0] != "demo" or not parts[1].replace("_", "").replace("-", "").isalnum() \
             or parts[2] not in ("thumb.webp", "thumb.png"):
         return None
-    f = CHAR_DIR / parts[1] / parts[2]
-    return f if f.exists() else None
+    for base in (CHAR_DIR, EXTRA_DIR):
+        f = base / parts[1] / parts[2] if base else None
+        if f and f.exists():
+            return f
+    return None
 
 
 def search(job: dict, log) -> dict:
@@ -98,8 +109,8 @@ def search(job: dict, log) -> dict:
             continue
         ch = bundled.get(c["uid"])
         c["demo_character"] = bool(ch)
-        if ch:
-            c["thumb"] = c["thumb_small"] = f"/demo/{ch['slug']}/thumb.webp"
+        if ch and ch.get("thumb"):
+            c["thumb"] = c["thumb_small"] = f"/demo/{ch['slug']}/{ch['thumb']}"
         results.append(c)
     summary["results"] = results
     summary["ip_flagged"] = sum(bool(c.get("ip_risk")) for c in results)
